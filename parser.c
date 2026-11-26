@@ -18,6 +18,7 @@
 /* PARSER DATA STRUCTURES                                            */
 /* ================================================================= */
 
+/* Holds the token cursor and the parser's diagnostics/recovery state. */
 typedef struct {
     const Token *tokens;
     size_t count;
@@ -196,6 +197,7 @@ static int is_statement_start(TokenKind k) {
 
 static void synchronize(Parser *p) {
     p->panic_mode = 0;
+    /* Skip malformed input until a boundary where parsing can resume. */
     while (current(p)->kind != TOKEN_KIND_EOF) {
         /* Skip to likely statement/phase boundaries (synchronizing tokens). */
         if (current(p)->kind == TOKEN_KIND_TERMINATOR) {
@@ -224,6 +226,7 @@ static void synchronize(Parser *p) {
 static void parse_block(Parser *p) {
     trace_enter(p, "block");
     expect(p, TOKEN_KIND_LBRACE, "Expected '{' to begin block.");
+    /* This loop implements { <statement> }; the guard prevents recovery stalls. */
     while (current(p)->kind != TOKEN_KIND_RBRACE && current(p)->kind != TOKEN_KIND_EOF) {
         size_t previous_pos = p->pos;
         parse_statement(p);
@@ -423,6 +426,7 @@ static void parse_data_stmt(Parser *p) {
 /* <data_section> -> { <data_stmt> } */
 static void parse_data_section(Parser *p) {
     trace_enter(p, "data_section");
+    /* Declarations, assignments, input, and built-in calls precede the phases. */
     while (is_type(current(p)->kind) ||
            current(p)->kind == TOKEN_KIND_IDENTIFIER ||
            current(p)->kind == TOKEN_KIND_KW_BASA ||
@@ -460,7 +464,6 @@ static void parse_if_stmt(Parser *p) {
 
 /* <case_stmt> -> PILI "(" <expr> ")" "{"
  *                <case_clause> { <case_clause> } [ <default_clause> ] "}"
- *                [ <default_clause> ] "}"
  */
 static void parse_case_clause(Parser *p) {
     trace_enter(p, "case_clause");
@@ -595,6 +598,7 @@ static void parse_null_stmt(Parser *p) {
                 | <case_stmt> | <loop_stmt> | <jump_stmt> | <null_stmt> */
 static void parse_statement(Parser *p) {
     trace_enter(p, "statement");
+    /* The first token identifies which statement production to parse. */
     TokenKind k = current(p)->kind;
     if (is_type(k)) {
         parse_declaration(p);
@@ -767,6 +771,7 @@ static void parse_expr(Parser *p) {
 /* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> [ { <statement> } ] */
 static void parse_program(Parser *p) {
     trace_enter(p, "program");
+    /* Parse the required phases in order, then allow optional trailing statements. */
     parse_data_section(p);
     parse_order_phase(p);
     parse_luto_phase(p);
@@ -829,6 +834,7 @@ static int hex_value(char c) {
     return -1;
 }
 
+/* Read the machine-readable token stream appended to the lexer report. */
 static int load_token_stream(const char *path, TokenList *list) {
     FILE *input = fopen(path, "r");
     char line[1024];
@@ -857,6 +863,7 @@ static int load_token_stream(const char *path, TokenList *list) {
         while (length > 0 && (line[length - 1] == '\n' || line[length - 1] == '\r')) {
             line[--length] = '\0';
         }
+        /* Skip the report's human-readable sections before parsing tokens. */
         if (!found_begin) {
             if (strcmp(line, "PARSER_TOKEN_STREAM_BEGIN") == 0) {
                 found_begin = 1;
@@ -869,6 +876,7 @@ static int load_token_stream(const char *path, TokenList *list) {
         }
 
         kind_field = line;
+        /* Split one record into token kind, source position, and encoded lexeme. */
         separator = strchr(kind_field, '|');
         if (separator == NULL) goto malformed_record;
         *separator = '\0';
@@ -893,6 +901,7 @@ static int load_token_stream(const char *path, TokenList *list) {
         if ((hex_length % 2) != 0 || hex_length / 2 >= sizeof lexeme) {
             goto malformed_record;
         }
+        /* Decode the lexeme so diagnostics can show its original spelling. */
         for (i = 0; i < hex_length; i += 2) {
             int high = hex_value(hex_lexeme[i]);
             int low = hex_value(hex_lexeme[i + 1]);
@@ -962,11 +971,13 @@ int main(int argc, char **argv) {
     }
 
     token_list_init(&token_list);
+    /* Load lexer-produced tokens; the parser does not rescan the .rice source. */
     if (!load_token_stream(table_path, &token_list)) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
 
+    /* Lexical errors stop before grammar parsing begins. */
     for (token_index = 0; token_index < token_list.count; ++token_index) {
         const Token *token = &token_list.items[token_index];
         if (token->kind == TOKEN_KIND_INVALID) {
@@ -977,6 +988,7 @@ int main(int argc, char **argv) {
         }
     }
 
+    /* Begin recursive descent with the validated token sequence. */
     parser_init(&p, &token_list, trace, prompt_on_error);
     parse_program(&p);
 
