@@ -1,335 +1,233 @@
-# JAVArice Lexical Analyzer: Functional and Operational Guide
-
-**Project:** JAVArice C Lexer  
-**Purpose:** Explain the current implementation, from source-file input to token report  
-**Primary source:** [`lexer.c`](./lexer.c) (Consolidated single-file C implementation)
-
-> **Scope note:** This guide describes the consolidated single-file implementation in [`lexer.c`](./lexer.c). It focuses on how the implementation works from end to end; it is not a language grammar or a parser design.
+# JAVARICE: Lexer Code Guide
+**Finite-Automaton Lexical Analyzer**
 
 ---
 
 ## Contents
 
-1. [Executive summary and architecture](#1-executive-summary-and-architecture)
-2. [Source code organization and function inventory](#2-source-code-organization-and-function-inventory)
-3. [Data and state lifecycle](#3-data-and-state-lifecycle)
-4. [Operational trace cases](#4-operational-trace-cases)
-5. [Token and DFA reference](#5-token-and-dfa-reference)
-6. [Build, run, and verify](#6-build-run-and-verify)
-7. [Where to make changes](#7-where-to-make-changes)
+1. [Purpose and Scope](#1-purpose-and-scope)
+2. [Architecture and Source Layout](#2-architecture-and-source-layout)
+3. [Input, Scanning, and Output](#3-input-scanning-and-output)
+4. [DFA and Token Reference](#4-dfa-and-token-reference)
+5. [Scanning Walkthroughs](#5-scanning-walkthroughs)
+6. [Build, Run, and Verify](#6-build-run-and-verify)
+7. [Where to Make Changes](#7-where-to-make-changes)
 
 ---
 
-## 1. Executive summary and architecture
+## 1. Purpose and Scope
 
-The lexer reads a `.rice` source file and groups its characters into tokens:
-keywords, identifiers, literals, operators, delimiters, comments, and invalid
-tokens. It operates purely as a lexical scanner; it does **not** parse statements, build an abstract syntax tree, or validate runtime types.
+The JAVArice lexer reads a `.rice` source file and groups its characters into
+tokens such as keywords, identifiers, literals, operators, delimiters,
+comments, and invalid input. It uses a deterministic finite automaton (DFA)
+to recognize words and symbols.
+
+This guide explains the implementation in [`lexer.c`](./lexer.c). The lexer
+performs **lexical analysis only**: it does not parse statements, build an
+abstract syntax tree (AST), or check runtime types.
+
+> **Output note:** `Symbol Table` is the report filename, not a variable
+> symbol table. It contains a readable token table and DFA trace, followed
+> by a machine-readable token stream consumed by the parser.
+
+## 2. Architecture and Source Layout
+
+### 2.1 Processing flow
 
 ```text
-  .rice source file
-         |
-         v
-  lexer_read_source()
-  Validate file extension, regular file status, and character encoding
-         |
-         v
-  lexer_scan()
-  Track position and recognize each lexical element
-      |                    |
-      | words/symbols      | literals/comments/errors
-      v                    v
-  dfa_step()          lexer_scan() branches
-  dfa_find_accept()   Bound and classify the lexeme
-      |                    |
-      +---------+----------+
-                v
-    Temporary token and trace streams
-                |
-                v
-    main() assembles "Symbol Table"
+Source path
+    |
+    v
+Validate .rice extension, regular-file status, and supported characters
+    |
+    v
+Read source into a dynamically allocated buffer
+    |
+    v
+lexer_scan()
+    |
+    +--> DFA transitions and token recognition
+    +--> Temporary token-table stream
+    +--> Temporary character/transition trace
+    |
+    v
+main() assembles "Symbol Table"
+    |
+    +--> Human-readable token table
+    +--> DFA trace
+    +--> PARSER_TOKEN_STREAM section
 ```
 
-### Architectural pillars
-
-1. **Self-contained single-file architecture.** All token enumerations, DFA transition logic, character classification routines, input validation, scanning loops, and file reporting reside in [`lexer.c`](./lexer.c). This simplifies compilation and eliminates header synchronization issues.
-2. **Explicit input validation.** `lexer_read_source()` requires a lowercase `.rice` extension and a regular file. It accepts printable ASCII, tab/newline/carriage-return whitespace, and supported two-byte UTF-8 sequences for Filipino letters (`ñ` / `Ñ`). If validation fails, error messages are printed to stderr and written directly to `Symbol Table`.
-3. **Deterministic Finite Automaton (DFA) for words and symbols.** The current state plus next character uniquely determines the next state. Word prefixes are encoded as explicit named states (`WORD_L`, `WORD_LE`, etc.); symbol states handle punctuation and multi-character operators (`==`, `!=`, `>=`, `<=`, `&&`, `||`).
-4. **Accepting-state metadata table.** A constant table (`accepting_states`) maps accepting DFA states directly to `TokenKind` enumerations and category classifications (e.g. `KEYWORD`, `BUILT_IN_METHOD`, `TRANSACTION_VERB`). The lexer does not rely on post-scan string comparisons (`strcmp`).
-5. **Separate token and trace streams.** The scanner writes recognized token rows and character-by-character DFA transition logs to separate temporary streams (`tmpfile()`). `main()` combines them into the final formatted `Symbol Table` report and appends a machine-readable token stream with token kinds, source positions, and hexadecimal lexemes for the parser.
-6. **Explicit diagnostic and error tracking.** Lexical errors are printed to stderr with exact line and column coordinates, emitted as `INVALID` entries in the token table, and reflected in a non-zero exit code (`EXIT_FAILURE`).
-
-> **Naming clarification:** `Symbol Table` is the output filename. The file is a token-and-trace report generated by the lexical analyzer, not a compiler symbol table of variables and runtime scopes. The parser consumes the machine-readable token-stream section at the end of this report.
-
-### Project file map
-
-| File | Responsibility |
-|---|---|
-| [`lexer.c`](./lexer.c) | Consolidated self-contained C program: token definitions, DFA state transitions, source reading, lexical scanning engine, symbol table generation, and entry point (`main`). |
-| [`program.rice`](./program.rice) | Main example input demonstrating valid syntax, transactions, keywords, identifiers, and literals. |
-| [`program_error_handling.rice`](./program_error_handling.rice) | Error-handling example input with unrecognized characters and unterminated strings. |
-| [`program_invalid.rice`](./program_invalid.rice) | Invalid-token demonstration with unrecognized symbols and invalid operators. |
-| `Symbol Table` | Output file produced by running the lexer, containing the token table, character scan and DFA transition trace, and parser token-stream section. |
-
----
-
-## 2. Source code organization and function inventory
-
-[`lexer.c`](./lexer.c) is divided into 6 distinct, structured sections:
-
-```text
-Section 1: TOKEN DEFINITIONS       - TokenKind enum & AcceptingState struct
-Section 2: DFA DECLARATIONS        - Character classes, states & function declarations
-Section 3: LEXER DECLARATIONS      - Declarations for lexer_read_source & lexer_scan
-Section 4: DFA IMPLEMENTATION      - Word & symbol transitions, acceptance table, formatting
-Section 5: LEXER IMPLEMENTATION    - Input reading, memory buffers, character scanning loop
-Section 6: MAIN PROGRAM            - Command-line handling, stream copying, report output
-```
-
-### Section 1 & 2: Token definitions and DFA declarations
-
-| Type / Function | Signature | Purpose |
-|---|---|---|
-| `TokenKind` | `enum` | Enumerates all lexical token kinds (keywords, literals, operators, delimiters, comments, errors). |
-| `AcceptingState` | `struct` | Pairs an accepting DFA state integer with a `TokenKind`, string classification, and `ignored` flag. |
-| `dfa_char_class` | `int dfa_char_class(int c)` | Maps a byte to a character class (`CLASS_ALPHA`, `CLASS_DIGIT`, `CLASS_UNDERSCORE`, `CLASS_WHITESPACE`, or `CLASS_SYMBOL`). |
-| `dfa_char_class_label` | `const char *dfa_char_class_label(int c)` | Returns printable names for character classes (`LETTER`, `DIGIT`, `UNDERSCORE`, etc.). |
-| `is_identifier_start` **(static)** | `int is_identifier_start(int character)` | Tests whether an ASCII byte is alphabetic (`CLASS_ALPHA`). |
-| `is_identifier_part` **(static)** | `int is_identifier_part(int character)` | Tests whether an ASCII byte is alphanumeric or underscore (`CLASS_ALPHA`, `CLASS_DIGIT`, `CLASS_UNDERSCORE`). |
-| `dfa_is_filipino_letter` | `int dfa_is_filipino_letter(const unsigned char *source, size_t position, size_t length)` | Validates the two-byte UTF-8 sequence for `ñ` (`0xC3 0xB1`) or `Ñ` (`0xC3 0x91`). |
-| `dfa_is_identifier_start` | `int dfa_is_identifier_start(const char *source, size_t position, size_t length)` | Checks if the current source position starts an identifier (alphabetic ASCII or `ñ`/`Ñ`). |
-| `dfa_is_identifier_part` | `int dfa_is_identifier_part(const char *source, size_t position, size_t length)` | Checks if the current source position continues an identifier (alphanumeric, underscore, or `ñ`/`Ñ`). |
-| `dfa_is_whitespace` | `int dfa_is_whitespace(int character)` | Checks for ASCII space, tab, carriage return, and newline. |
-
-### Section 4: DFA implementation and output helpers
-
-| Function | Signature | Purpose |
-|---|---|---|
-| `dfa_find_accept` | `const AcceptingState *dfa_find_accept(int state)` | Linearly searches `accepting_states` to find metadata for an accepting state. |
-| `dfa_step_word` **(static)** | `int dfa_step_word(int state, int character)` | State-transition switch for multi-letter keywords and reserved word prefixes. |
-| `dfa_step_symbol` **(static)** | `int dfa_step_symbol(int state, int character)` | State-transition switch for two-character compound operators (`==`, `!=`, `>=`, `<=`, `&&`, `||`). |
-| `dfa_step` | `int dfa_step(int state, int character)` | Top-level DFA transition dispatcher routing to words, symbols, literals, or error states. |
-| `dfa_token_kind_name` | `const char *dfa_token_kind_name(TokenKind kind)` | Converts a `TokenKind` enum to its string label (e.g. `TOKEN_KW_BUO`). |
-| `dfa_write_symbol_span` | `void dfa_write_symbol_span(FILE *out, const char *type, const char *lexeme, size_t length)` | Formats and prints a row to the token table with pipe-escaping and fixed column width. |
-| `dfa_write_symbol` | `void dfa_write_symbol(FILE *out, TokenKind kind, const char *lexeme)` | Wrapper around `dfa_write_symbol_span` for null-terminated strings. |
-| `dfa_write_acceptance_span` | `void dfa_write_acceptance_span(FILE *out, const char *lexeme, size_t length, TokenKind kind, const char *classification, int state)` | Writes an `ACCEPT` record into the DFA transition log stream. |
-| `dfa_write_acceptance` | `void dfa_write_acceptance(FILE *out, const char *lexeme, TokenKind kind, const char *classification, int state)` | Wrapper around `dfa_write_acceptance_span` for null-terminated strings. |
-| `dfa_report_error` | `void dfa_report_error(FILE *out, size_t line, size_t column, const char *message)` | Emits a formatted lexical error to `stderr` and records an `INVALID` row in the token table. |
-
-### Section 5: Lexer implementation
-
-| Function | Signature | Purpose |
-|---|---|---|
-| `write_trace_str` **(static)** | `void write_trace_str(FILE *out, const char *kind, size_t line, size_t column, const char *display, const char *classification)` | Writes a scan record for multi-byte sequences (such as `ñ`). |
-| `write_transition_str` **(static)** | `void write_transition_str(FILE *out, size_t line, size_t column, int from, const char *display, int to)` | Writes a DFA transition record for multi-byte character strings. |
-| `write_trace` **(static)** | `void write_trace(FILE *out, const char *kind, size_t line, size_t column, int c, const char *classification)` | Writes a single-byte scan record, rendering control whitespace (`\n`, `\r`, `\t`) visibly. |
-| `write_transition` **(static)** | `void write_transition(FILE *out, size_t line, size_t column, int from, int c, int to)` | Writes a single-byte DFA transition record with visible control whitespace. |
-| `append_char` **(static)** | `int append_char(char **buffer, size_t *length, size_t *capacity, int c)` | Dynamically reallocates and appends a character to the heap-allocated source buffer. |
-| `valid_source_extension` **(static)** | `int valid_source_extension(const char *path)` | Validates that the input path has a length $\ge 5$ and ends in `.rice`. |
-| `lexer_read_source` | `int lexer_read_source(const char *path, char **source, size_t *length)` | Validates input file extension, checks regular-file mode with `stat`, loads valid characters, and rejects unsupported byte sequences. |
-| `lexer_scan` | `int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens)` | Scans source characters, executes DFA transitions, logs traces, writes tokens, and returns total error count. |
-
-### Section 6: Main program
-
-| Function | Signature | Purpose |
-|---|---|---|
-| `copy_stream` **(static)** | `int copy_stream(FILE *source, FILE *destination)` | Rewinds a temporary file stream and copies its bytes in blocks to destination. |
-| `main` | `int main(int argc, char **argv)` | CLI entry point: validates arguments and file, runs scanner, merges streams into `Symbol Table`, and returns exit status. |
-
----
-
-## 3. Data and state lifecycle
-
-### Input buffer lifecycle
-
-```text
-path argument (argv[1])
-     |
-     v
-valid_source_extension()
-     |-- (invalid) -> prints error to stderr & "Symbol Table", exits EXIT_FAILURE
-     v
-stat() & S_ISREG()
-     |-- (invalid) -> prints error to stderr & "Symbol Table", exits EXIT_FAILURE
-     v
-fopen() in "rb" mode
-     |
-     v
-fgetc() byte loop:
-     |-- UTF-8 0xC3 0xB1 / 0xC3 0x91 -> append both bytes
-     |-- Valid ASCII & whitespace    -> append_char()
-     |-- Unsupported character       -> READ_FAIL, clean up, write to "Symbol Table", exit
-     v
-Dynamically allocated buffer (starts at 64 bytes, doubles on demand)
-     |
-     v
-lexer_scan() processes buffer
-     |
-     v
-free(source) in main()
-```
+### 2.2 Files
+
+| File                                                           | Role                                                                                                                  |
+| :------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| [`lexer.c`](./lexer.c)                                         | Self-contained C implementation: token definitions, DFA, input validation, scanning, report generation, and `main()`. |
+| [`program.rice`](./program.rice)                               | Example source used for a normal lexer run.                                                                           |
+| [`program_error_handling.rice`](./program_error_handling.rice) | Demonstrates lexical diagnostics, including invalid input.                                                            |
+| [`program_invalid.rice`](./program_invalid.rice)               | Demonstrates invalid tokens and symbol transitions.                                                                   |
+| `Symbol Table`                                                 | Generated token, trace, and parser-stream report.                                                                     |
+
+### 2.3 Source sections and key functions
+
+The source is divided into six labeled sections:
+
+| Section                 | Contents                                                                |
+| :---------------------- | :---------------------------------------------------------------------- |
+| 1. Token definitions    | `TokenKind`, `Token`, `TokenList`, and `AcceptingState`.                |
+| 2. DFA declarations     | Character classes, state constants, and function declarations.          |
+| 3. Lexer declarations   | Source-reading and scanning interfaces.                                 |
+| 4. DFA implementation   | State transitions, accepting-state metadata, and report helpers.        |
+| 5. Lexer implementation | Source loading, buffer management, and scanning loop.                   |
+| 6. Main program         | Argument handling, temporary streams, report assembly, and exit status. |
+
+| Function or data                                  | Responsibility                                                                          |
+| :------------------------------------------------ | :-------------------------------------------------------------------------------------- |
+| `dfa_step()`                                      | Dispatches a transition based on the current state and input character.                 |
+| `dfa_step_word()` / `dfa_step_symbol()`           | Recognize word prefixes and single-/multi-character symbols.                            |
+| `accepting_states[]` / `dfa_find_accept()`        | Map accepting DFA states to token kinds and classifications.                            |
+| `lexer_read_source()`                             | Validates and loads the source file.                                                    |
+| `lexer_scan()`                                    | Tracks source positions, recognizes lexemes, records output, and counts lexical errors. |
+| `dfa_write_symbol*()` / `dfa_write_acceptance*()` | Format token-table rows and DFA acceptance records.                                     |
+| `main()` / `copy_stream()`                        | Run the pipeline and combine temporary output streams into the report.                  |
+
+## 3. Input, Scanning, and Output
+
+### 3.1 Input rules
+
+`lexer_read_source()` requires a lowercase `.rice` extension and a regular
+file. The accepted source characters are printable ASCII, tab/newline/
+carriage-return whitespace, and supported two-byte UTF-8 sequences for
+`ñ` and `Ñ`. Unsupported bytes cause an input error.
+
+Identifiers begin with an ASCII letter or `ñ`/`Ñ`; subsequent characters
+may include letters, digits, underscores, and `ñ`/`Ñ`. The scanner reports
+identifiers that begin with an underscore or digit as lexical errors.
+
+### 3.2 Position and buffer tracking
+
+`lexer_scan()` keeps scanner state in local variables rather than global
+cursors:
+
+| Value                        | Meaning                                         |
+| :--------------------------- | :---------------------------------------------- |
+| `pos`                        | Zero-based byte offset in the source buffer.    |
+| `line`                       | One-based source line; incremented on `\n`.     |
+| `column`                     | One-based source column; reset after `\n`.      |
+| `token_line`, `token_column` | Starting position of the current lexeme.        |
+| `errors`                     | Number of lexical errors found during scanning. |
+
+The source buffer begins with a 64-byte capacity and grows as needed.
+Multi-byte `ñ`/`Ñ` sequences advance the byte position by two and the
+displayed column by one.
+
+### 3.3 Report generation
+
+The scanner writes to two temporary streams created with `tmpfile()`:
+
+| Stream        | Contents                                                                       |
+| :------------ | :----------------------------------------------------------------------------- |
+| `token_table` | Formatted token rows, including `LINE_COMMENT` and `INVALID` entries.          |
+| `scan_log`    | Character classes, DFA transitions, and `ACCEPT`, `PASS`, or `REJECT` records. |
+
+After scanning, `main()` writes the token table and trace to `Symbol Table`,
+then appends the parser token stream. The temporary streams are closed after
+being copied. The lexer exits with status `0` when scanning has no lexical
+errors and status `1` when an error occurs.
+
+For invalid input files (for example, an unsupported extension or missing
+file), the lexer prints a diagnostic and writes it to `Symbol Table` before
+exiting with failure.
+
+## 4. DFA and Token Reference
+
+### 4.1 General and literal states
+
+| State              | Value | Meaning                                 |
+| :----------------- | ----: | :-------------------------------------- |
+| `STATE_START`      | `0`   | DFA start state (`q0`).                 |
+| `STATE_IDENTIFIER` | `900` | Identifier scanning state.              |
+| `STATE_INTEGER`    | `901` | Integer literal (`BUO_LITERAL`).        |
+| `STATE_DECIMAL`    | `902` | Decimal literal (`NUMERO_LITERAL`).     |
+| `STATE_STRING`     | `903` | String body scanning state.             |
+| `STATE_COMMENT`    | `904` | Line comment scanning state (`@...`).   |
+| `STATE_ERROR`      | `905` | Error transition state.                 |
+| `STATE_CHAR`       | `906` | Character literal body state.           |
+| `STATE_STRING_END` | `907` | Accepting state for strings.            |
+| `STATE_CHAR_END`   | `908` | Accepting state for character literals. |
+
+Word states range from `WORD_L` (`1`) through `WORD_ngani` (`174`).
+Symbol and operator states range from `SYMBOL_DOT` (`920`) through
+`SYMBOL_PIPE_PIPE` (`945`). The `accepting_states` table maps accepting
+states to token kinds and classifications.
 
-- **Clean error output on input failure:** If file validation fails (bad extension, missing file, or unsupported bytes), the lexer writes the plain diagnostic string directly to `Symbol Table` and exits immediately with `EXIT_FAILURE`.
-- **Accurate column tracking:** UTF-8 sequences for `ñ`/`Ñ` consume 2 bytes in memory but advance the displayed column counter by only 1.
+### 4.2 Token categories
 
-### Scanner-local state
+| Category                    | Lexemes                                                                                                                                                                                           |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Keywords (11)               | `LETRA`, `SALITA`, `BUO`, `NUMERO`, `KUNDISYON`, `KUNG`, `KUNDI`, `ULIT`, `HINTO`, `TULOY`, `WALA`                                                                                                |
+| Other reserved words (20)   | `TAMA`, `MALI`, `KATUMBAS`, `ULAM`, `RESIBO`, `ORDER`, `LUTO`, `HAIN`, `BAYAD`, `ilagay`, `meron`, `kumuha`, `dagdag`, `bawas`, `kalkula`, `diskwento`, `bayaran`, `ilimbag`, `linisin`, `hatian` |
+| Noise words (11)            | `po`, `na`, `lang`, `at`, `nang`, `ng`, `ang`, `ay`, `nito`, `opo`, `ngani`                                                                                                                       |
+| Operators (17)              | `+`, `-`, `*`, `/`, `%`, `^`, `\`, `=`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `!`, `&&`, `||`                                                                                                         |
+| Delimiters and brackets (4) | `(`, `)`, `{`, `}`                                                                                                                                                                                |
+| Other punctuation           | `.` terminator, `,` separator, `:` accessor                                                                                                                                                       |
 
-The scanner does not rely on global cursors. `lexer_scan()` maintains all scanning state in local variables:
+The lexer also recognizes integer (`BUO_LITERAL`), decimal
+(`NUMERO_LITERAL`), string (`SALITA_LITERAL`), and character
+(`LETRA_LITERAL`) literals, line comments, invalid tokens, and EOF.
 
-| Variable | Type | Meaning |
-|---|---|---|
-| `pos` | `size_t` | Zero-based byte offset into the source buffer. |
-| `line` | `size_t` | One-based source line counter (incremented on `\n`). |
-| `column` | `size_t` | One-based visual column counter (reset to 1 on `\n`). |
-| `token_line`, `token_column` | `size_t` | Starting coordinates captured at the beginning of each lexeme. |
-| `errors` | `int` | Running count of lexical errors encountered. |
+## 5. Scanning Walkthroughs
 
-### Output lifecycle
+### 5.1 Keyword versus identifier: `BUO` and `BUOLALA`
 
-`main()` manages two temporary streams created with `tmpfile()`:
+`BUO` follows the word-prefix states `q0 -> q12 -> q13 -> q14`; `q14`
+accepts it as the `BUO` keyword. When `L` follows that prefix in `BUOLALA`,
+the word path falls back to `STATE_IDENTIFIER` (`q900`), so the entire word
+is emitted as an identifier.
 
-1. `token_table`: Stores the formatted rows of tokens (e.g. `TOKEN_KW_BUO | BUO`, `LINE_COMMENT`, `INVALID`).
-2. `scan_log`: Stores the step-by-step trace of scanned characters, character classes, DFA state transitions, and `ACCEPT`/`PASS`/`REJECT` records.
+### 5.2 Decimal literal and statement terminator
 
-Once scanning finishes:
-1. `main()` opens `Symbol Table` for writing.
-2. It writes the token table headers and copies `token_table` using `copy_stream()`.
-3. It writes the trace section divider and headers, then copies `scan_log`.
-4. Both temporary files are closed (which automatically deletes them from disk).
-5. `Symbol Table` is closed, and `main()` exits with `EXIT_SUCCESS` (0) or `EXIT_FAILURE` (1).
+For `120.00.`, the scanner uses lookahead to decide whether the first dot
+belongs to the decimal. Since it is followed by a digit, `120.00` becomes a
+`NUMERO_LITERAL`. The final dot is scanned separately as a
+`TOKEN_TERMINATOR`.
 
----
+### 5.3 Single- and multi-character operators
 
-## 4. Operational trace cases
+| Lexeme | State path           | Token              |
+| :----- | :------------------- | :----------------- |
+| `=`    | `q0 -> q934`         | `TOKEN_ASSIGNMENT` |
+| `==`   | `q0 -> q934 -> q935` | `TOKEN_REL_EQ`     |
+| `&&`   | `q0 -> q942 -> q943` | `TOKEN_LOGIC_AND`  |
+| `:`    | `q0 -> q922`         | `TOKEN_ACCESSOR`   |
 
-All transitions execute through `dfa_step()` and local scanner branches in [`lexer.c`](./lexer.c).
+A lone `&` reaches a non-accepting state and is reported as a lexical error.
 
-### Trace case 1 — Reading and reporting a source file
+### 5.4 UTF-8 Filipino letter in an identifier
 
-**Execution**
+For a word such as `Kañin`, `dfa_is_filipino_letter()` recognizes the
+two-byte UTF-8 encoding of `ñ`. It advances the source byte position by two
+but counts the character as one display column.
 
-```powershell
-.\lexer.exe .\program.rice
-```
+### 5.5 Error reporting and recovery
 
-1. `main` verifies that `argc == 2`.
-2. `valid_source_extension` confirms `.rice`.
-3. `lexer_read_source` validates regular-file attributes and character sets.
-4. `scan_log` and `token_table` are initialized via `tmpfile()`.
-5. `lexer_scan` consumes the buffer and records transitions.
-6. `main` writes headers and merges streams into `Symbol Table`.
-7. `free(source)` releases the buffer. Process exits 0 if no lexical errors occurred.
+Examples of scanner diagnostics:
 
-### Trace case 2 — Reserved word `BUO` versus an identifier
+| Input     | Result                                                       |
+| :-------- | :----------------------------------------------------------- |
+| `_presyo` | Error: identifiers cannot begin with an underscore.          |
+| `123user` | Error: identifiers cannot begin with a digit.                |
+| `~`       | Error: unrecognized character; the scanner advances past it. |
+| `"Adobo`  | Error: unterminated string literal at end of line.           |
 
-**Input**
+Lexical errors are written to `stderr`, recorded as `INVALID` rows, and
+reflected in the process exit status.
 
-```rice
-BUO BUOLALA
-```
+## 6. Build, Run, and Verify
 
-For `BUO`, the word transitions are:
+### 6.1 Compile
 
-| Character | State transition | Meaning |
-|---|---|---|
-| `B` | `q0 -> q12` (`WORD_B`) | Initial transition from `STATE_START`. |
-| `U` | `q12 -> q13` (`WORD_BU`) | Matches prefix for `BUO`. |
-| `O` | `q13 -> q14` (`WORD_BUO`) | Reaches accepting keyword state. |
-
-`dfa_find_accept(q14)` returns `TOKEN_KIND_KW_BUO` (`KEYWORD`).
-
-When scanning `BUOLALA`, the scanner processes `B`, `U`, `O` into state `q14`. When the next character `L` arrives:
-- `WORD_BUO` cannot transition on `L`, so `dfa_step_word` returns `STATE_IDENTIFIER` (`q900`).
-- The remaining letters `A`, `L`, `A` remain in `q900`.
-- At the end of the word, `dfa_find_accept(q900)` returns `TOKEN_KIND_IDENTIFIER`.
-
-### Trace case 3 — Numeric literal and decimal lookahead
-
-**Input**
-
-```rice
-120.00.
-```
-
-1. Initial digits `1`, `2`, `0` transition from `STATE_START` (`q0`) to `STATE_INTEGER` (`q901`).
-2. When the first `.` is encountered, the scanner inspects the lookahead byte (`source[pos + 1]`). Because it is a digit (`0`), the dot is consumed and transitions to `STATE_DECIMAL` (`q902`).
-3. Digits `0`, `0` are consumed in `q902`. The accepted token is `TOKEN_NUMERO_LITERAL`.
-4. When the trailing `.` is scanned on the next iteration, lookahead reveals no following digit. It is therefore recognized independently as `TOKEN_TERMINATOR` (`q920`).
-
-### Trace case 4 — Single and compound symbols
-
-**Input**
-
-```rice
-= == && :
-```
-
-For each symbol, `lexer_scan` tests `dfa_step(STATE_START, c)`. If a second character exists, it tests a compound transition:
-
-| Lexeme | State path | Resulting token |
-|---|---|---|
-| `=` | `q0 -> q934` | `TOKEN_ASSIGNMENT` |
-| `==` | `q0 -> q934 -> q935` | `TOKEN_REL_EQ` |
-| `&&` | `q0 -> q942 -> q943` | `TOKEN_LOGIC_AND` |
-| `:` | `q0 -> q922` | `TOKEN_ACCESSOR` |
-
-A single `&` reaches non-accepting state `q942`. The scanner detects no acceptance, rejects the symbol, and logs a lexical error.
-
-### Trace case 5 — UTF-8 `ñ` in an identifier
-
-When `ñ` (`0xC3 0xB1`) or `Ñ` (`0xC3 0x91`) appears in an identifier (e.g. `Kañin`):
-
-1. `dfa_is_filipino_letter()` recognizes the two-byte UTF-8 sequence.
-2. The scanner transitions to `STATE_IDENTIFIER` (`q900`).
-3. `pos` advances by 2 bytes, but `column` advances by 1.
-4. The transition trace logs the character as `[ñ]`.
-
-### Trace case 6 — Lexical errors and recovery
-
-- **Leading underscore:** `_presyo` transitions to `STATE_ERROR` (`q905`). An error diagnostic is reported: `Identifier must not begin with an underscore: '_presyo'`.
-- **Digit-leading identifier:** `123user` consumes the alphanumeric span and logs: `Identifier must not begin with a digit: '123user'`.
-- **Unrecognized character:** `~` triggers `STATE_ERROR` from `STATE_START`. It logs `Unrecognized character '~' (ASCII 126)` and advances past it.
-- **Unterminated string:** `"Adobo` reaches newline without closing `"`. It logs `Unterminated string literal.`
-
----
-
-## 5. Token and DFA reference
-
-### General and literal states
-
-| State constant | Value | Role |
-|---|---:|---|
-| `STATE_START` | `0` | Start state. |
-| `STATE_IDENTIFIER` | `900` | Identifier state. |
-| `STATE_INTEGER` | `901` | Integer literal (`TOKEN_BUO_LITERAL`). |
-| `STATE_DECIMAL` | `902` | Decimal literal (`TOKEN_NUMERO_LITERAL`). |
-| `STATE_STRING` | `903` | String body scanning state. |
-| `STATE_COMMENT` | `904` | Line comment scanning state (`@...`). |
-| `STATE_ERROR` | `905` | Error transition state. |
-| `STATE_CHAR` | `906` | Character literal body state. |
-| `STATE_STRING_END` | `907` | Accepting state for strings. |
-| `STATE_CHAR_END` | `908` | Accepting state for character literals. |
-
-### Word and symbol states
-
-- **Keywords and reserved words:** States `WORD_L` (`1`) through `WORD_ngani` (`174`).
-- **Symbols and operators:** States `SYMBOL_DOT` (`920`) through `SYMBOL_PIPE_PIPE` (`945`).
-
-### Accepting state mapping (`accepting_states`)
-
-`accepting_states` in [`lexer.c`](./lexer.c) maps accepting states to their tokens:
-- **Keywords (11):** `BUO`, `HINTO`, `KUNDI`, `KUNDISYON`, `KUNG`, `LETRA`, `NUMERO`, `SALITA`, `TULOY`, `ULIT`, `WALA`.
-- **Reserved words (20):** `TAMA`, `MALI`, `KATUMBAS`, `ULAM`, `RESIBO`, `ORDER`, `LUTO`, `HAIN`, `BAYAD`, `ilagay`, `meron`, `kumuha`, `dagdag`, `bawas`, `kalkula`, `diskwento`, `bayaran`, `ilimbag`, `linisin`, `hatian`.
-- **Noise words (11):** `po`, `na`, `lang`, `at`, `nang`, `ng`, `ang`, `ay`, `nito`, `opo`, `ngani`.
-- **Operators & delimiters:** `+`, `-`, `*`, `/`, `%`, `^`, `\`, `=`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `!`, `&&`, `||`, `.`, `,`, `:`, `(`, `)`, `{`, `}`.
-
----
-
-## 6. Build, run, and verify
-
-### Compilation
-
-Because the implementation is unified into a single file, only [`lexer.c`](./lexer.c) needs to be compiled:
+Compile from the project directory:
 
 **Windows (GCC / MinGW / MSYS2):**
 
@@ -337,48 +235,52 @@ Because the implementation is unified into a single file, only [`lexer.c`](./lex
 gcc -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer.exe
 ```
 
-**macOS / Linux (Clang / GCC):**
+**macOS or Linux (Clang):**
 
 ```bash
 clang -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer
 ```
 
-### Running the examples
+### 6.2 Run examples
 
-**1. Normal valid program:**
+| Example        | Windows command                             | Expected result                                  |
+| :------------- | :------------------------------------------ | :----------------------------------------------- |
+| Valid source   | `.\lexer.exe .\program.rice`                | Success message; exit status `0`.                |
+| Error handling | `.\lexer.exe .\program_error_handling.rice` | Diagnostics and `INVALID` rows; exit status `1`. |
+| Invalid tokens | `.\lexer.exe .\program_invalid.rice`        | Invalid-symbol diagnostics; exit status `1`.     |
+
+The lexer requires exactly one input path. It creates or replaces
+`Symbol Table` in the current working directory.
+
+### 6.3 Run the parser
+
+The parser consumes the machine-readable token stream generated by the
+lexer. Run the lexer first:
 
 ```powershell
 .\lexer.exe .\program.rice
+gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
+.\parser.exe
 ```
-*Expected output:* `Lexical analysis completed successfully. Symbol table written to Symbol Table.` (Exit code 0).
 
-**2. Error-handling test:**
+To select a report or enable tracing:
 
 ```powershell
-.\lexer.exe .\program_error_handling.rice
+.\parser.exe ".\Symbol Table" --trace
 ```
-*Expected output:* Displays line/column error diagnostics to stderr; writes output with `INVALID` rows to `Symbol Table` (Exit code 1).
 
-**3. Invalid-token test:**
+See [`PARSER_CODE_GUIDE.md`](./PARSER_CODE_GUIDE.md) for the parser grammar,
+token-stream format, and parser limitations.
 
-```powershell
-.\lexer.exe .\program_invalid.rice
-```
-*Expected output:* Displays invalid symbol transition diagnostics to stderr; records errors in `Symbol Table` (Exit code 1).
+## 7. Where to Make Changes
 
----
-
-## 7. Where to make changes
-
-All changes are now located in specific sections of [`lexer.c`](./lexer.c):
-
-| Modification | Location in `lexer.c` |
-|---|---|
-| **Add a new token kind** | 1. Add enum member to `TokenKind` (Section 1).<br>2. Add entry to `accepting_states[]` (Section 4).<br>3. Add case to `dfa_token_kind_name()` (Section 4). |
-| **Add / edit a keyword or reserved word** | 1. Add prefix states to the word enum (Section 4).<br>2. Add transitions in `dfa_step_word()` (Section 4).<br>3. Add initial character dispatch in `dfa_step()` `STATE_START` (Section 4).<br>4. Add accepting entry in `accepting_states[]` (Section 4). |
-| **Add / edit an operator or symbol** | 1. Add state enum to `SYMBOL_*` (Section 4).<br>2. Add single-character case to `dfa_step()` `STATE_START` (Section 4).<br>3. Add multi-character compound step in `dfa_step_symbol()` if applicable (Section 4).<br>4. Add entry to `accepting_states[]` (Section 4). |
-| **Change identifier validation rules** | Update `is_identifier_start()`, `is_identifier_part()`, `dfa_is_identifier_*()` (Section 2), and the identifier scanning block in `lexer_scan()` (Section 5). |
-| **Change numeric literal format** | Update the `CLASS_DIGIT` scanning block in `lexer_scan()` (Section 5). |
-| **Change string, char, or comment rules** | Update the `@`, `'`, or `"` blocks in `lexer_scan()` (Section 5). |
-| **Modify source file constraints or encoding** | Update `valid_source_extension()` and `lexer_read_source()` (Section 5). |
-| **Modify Symbol Table formatting** | Update `dfa_write_symbol_span()`, `dfa_write_acceptance_span()` (Section 4), and `main()` (Section 6). |
+| Change                                  | Relevant code                                                                                                                 |
+| :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| Add a token kind                        | Add it to `TokenKind`, `accepting_states[]`, and `dfa_token_kind_name()`.                                                     |
+| Add or edit a keyword/reserved word     | Update the word-state definitions, `dfa_step_word()`, initial dispatch in `dfa_step()`, and `accepting_states[]`.             |
+| Add or edit an operator/symbol          | Update the `SYMBOL_*` states, `dfa_step()` start-state dispatch, `dfa_step_symbol()` when compound, and `accepting_states[]`. |
+| Change identifier rules                 | Update identifier helper functions and the identifier branch in `lexer_scan()`.                                               |
+| Change numeric literal rules            | Update the numeric scanning branch in `lexer_scan()`.                                                                         |
+| Change strings, characters, or comments | Update the corresponding scanning branches in `lexer_scan()`.                                                                 |
+| Change source-file constraints          | Update `valid_source_extension()` and `lexer_read_source()`.                                                                  |
+| Change report formatting                | Update `dfa_write_symbol*()`, `dfa_write_acceptance*()`, and `main()`.                                                        |

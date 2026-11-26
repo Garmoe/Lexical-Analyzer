@@ -93,6 +93,9 @@ The parser reads the machine-readable token stream embedded in the generated
 
     .\parser.exe ".\Symbol Table" --trace
 
+See PARSER_CODE_GUIDE.md for the parser's grammar, token-stream format, and
+current limitations.
+
 On macOS, compile with Clang from Terminal in this folder:
 
     clang -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer
