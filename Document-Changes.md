@@ -2,29 +2,28 @@
 
 ## PART 1: PDF SPECIFICATION CHANGES (Document-Only Edits)
 
-*All items below target the source document for the 29-page JAVArice PDF. No C source files are modified by Part 1. Sections 1.1–1.4 reflect the completed 26-page → 29-page edits; Section 1.5 tracks the remaining and newly discovered items.*
+*All items below target the source document for the 29-page JAVArice PDF. No C source files are modified by Part 1. Sections 1.1–1.5 reflect completed specification updates; Section 1.6 tracks the remaining and newly discovered items from the post-`Parse-Tree` codebase audit. Unimplemented semantic/runtime specifications (Audit §2) and FSM diagram label/state-ID alignment (Figures 2.1–2.4 & Figure 4) are intentionally excluded.*
 
-### 1.5 Remaining & New PDF Fixes (29-Page Audit)
+### 1.6 Remaining & New PDF Fixes (Post-Parse-Tree Audit)
 
-- [ ] **High — Fix `NUMERO_LIT` EBNF rule (PDF p. 27, §6):**
-  - Currently states `NUMERO_LIT → <digit> <digit> { <digit> } "." <digit> <digit> { <digit> }`, requiring **≥ 2 digits** before and after `.` (which also contradicts the PDF's own `0.20`, `5.00`, `3.5`, and `0.00` examples on pp. 20 & 22).
-  - Update to `NUMERO_LIT → <digit> { <digit> } "." <digit> { <digit> }` to match [`lexer.c`](./lexer.c#L1842-L1861).
-- [ ] **High — Remove contradictory `ORDER` restriction claim (PDF p. 9, §4b):**
-  - Remove/soften *"where the parser strictly expects variable assignments and RESIBO:dagdag commands"* in the `ORDER` table row; this contradicts PDF pp. 3 & 24 (*Implementation Scope*), [`parser.c`](./parser.c#L241-L246) (which accepts any `<statement>` in `ORDER`), and [`program.rice`](./program.rice#L17-L28).
-- [ ] **High — Remove §8c Hard & Soft Returns internal contradiction (PDF p. 17):**
-  - Delete the stale leftover Paragraph 1 (*"Hard returns or newlines are processed as whitespace tokens by the lexical analyzer..."*), leaving only Paragraph 2 (*"discarded by the lexer without emitting a BLANK token"*), which matches [`lexer.c`](./lexer.c#L1726-L1734).
-- [ ] **Medium — Clarify 255-byte `Token.lexeme` cap applies to all tokens (PDF pp. 4, 16):**
-  - Currently disclosed only for identifiers (§2, p. 4) and line comments (§6, p. 16). Clarify that [`Token.lexeme[256]`](./lexer.c#L92) caps **every** token in `PARSER_TOKEN_STREAM` (including `SALITA` strings, numeric literals, and `INVALID` error messages) and that byte truncation can split a 2-byte UTF-8 `ñ`/`Ñ` mid-character.
-- [ ] **Medium — Clarify character-set & literal-boundary edge behavior (PDF pp. 3, 21, 27):**
-  - Note that raw tab (`\t`, ASCII 9) is currently accepted inside `SALITA` strings, `LETRA` char literals, and `@` comments in [`lexer.c`](./lexer.c#L1371-L1383).
-  - Note that [`lexer_read_source()`](./lexer.c#L1665-L1691) enforces printable ASCII + standard whitespace + UTF-8 `ñ`/`Ñ` across the entire file, rejecting other non-ASCII UTF-8 bytes even inside `@` comments and `SALITA` strings.
-- [ ] **Medium — Document or decide on undocumented implemented syntax & tooling behaviors (PDF pp. 3, 22, 26–28):**
-  - **Decide on `<null_stmt>` (`WALA.`, `MALI.`, `TAMA.`):** Implemented in [`parser.c`](./parser.c#L576-L588) ([`L616-L617`](./parser.c#L616-L617)) and used in [`program.rice`](./program.rice#L25), with zero mention in the PDF. Either document it in PDF §12 & §4 EBNF or remove it later.
-  - **Expand Tooling Pipeline details (optional, p. 3 or appendix):** Cover [`run.bat`](./run.bat), `parser.exe` CLI flags (`[symbol-table-file]`, `--trace`/`-t`, `--no-prompt`), panic-mode recovery & default interactive `stdin` prompt, case-sensitive lowercase `.rice` & regular-file (`S_ISREG`) validation (overwriting `Symbol Table` on read failure), `PASS`/`ACCEPT`/`REJECT`/`SCAN`/`DFA` trace format, hex-encoded `PARSER_TOKEN_STREAM` (`TOKEN_KIND|line|column|HEX`), abort-on-first-`TOKEN_KIND_INVALID`, and single-lexeme grouping for invalid identifiers (`_foo`, `123user`, `12.34abc`).
-  - **Optional parser edge forms:** Note that `<power> → <primary> [ "^" <unary> ]` also parses `2 ^ !x`, and `<literal>` in `KASO <literal>:` also permits `KASO WALA:`.
-- [ ] **Low — Fix PDF typos, formatting & diagram label notes (PDF pp. 8, 11–14, 21, 22):**
-  - **p. 8 (`bawas` row):** Remove literal markdown backticks around `` `bawas` ``.
-  - **p. 14 (§5 Noise Words):** Close the missing parenthesis in `(e.g., ORDER po, where po...`.
-  - **p. 21 (§11 table):** Move the *Implementation Scope* note out of the `SALITA` description cell to below the table.
-  - **p. 22 (§12c prose):** Mention `KUNDI KUNG` (else-if chaining) alongside single/two-way `KUNG` / `KUNDI` (already in p. 26 EBNF and [`parser.c`](./parser.c#L452)).
-  - **pp. 11–14 (Figs. 2.1–2.4):** Note that diagram state labels use uppercase `KW_*`/`RW_*` conventions whereas [`lexer.c`](./lexer.c#L1390-L1463) emits `TOKEN_KW_*`, `TOKEN_RES_*` with lowercase method names (`TOKEN_RES_ilagay`–`TOKEN_RES_hatian`), `INVALID`, and `LINE_COMMENT`.
+- [ ] **High — Fix swapped Lexer vs. Parser abort behavior on `TOKEN_KIND_INVALID` (Introduction → *Tooling Pipeline*):**
+  - Currently claims the lexer *"aborts on the first `TOKEN_KIND_INVALID`"*.
+  - Update to reflect reality: [`lexer.c`](./lexer.c#L1768-L2069) continues scanning the entire file on lexical errors, logging all `INVALID` rows to `Symbol Table` / `PARSER_TOKEN_STREAM` before exiting with status `1` ([`L2225-L2228`](./lexer.c#L2225-L2228)). It is [`parser.c`](./parser.c#L1188-L1196) that aborts on the first `TOKEN_KIND_INVALID` before parsing (and [`run.bat`](./run.bat#L30-L34) stops before launching `parser.exe` when `lexer.exe` fails).
+- [ ] **High — Fix misattributed trace output & document `Parse-Tree` + `--output`/`-o` (Introduction → *Tooling Pipeline*):**
+  - Currently attributes `PASS`, `ACCEPT`, `REJECT`, `SCAN`, and `DFA` trace output to `parser.exe`. Move that attribution to `lexer.exe` (`Symbol Table`: [`lexer.c`](./lexer.c#L1551-L1612), [`L2157-L2160`](./lexer.c#L2157-L2160)).
+  - Document `parser.exe`'s actual outputs and flags: `--output <file>` / `-o <file>` CLI option ([`parser.c`](./parser.c#L1167-L1172)), `--trace`/`-t` `stdout` format (`[ENTER]`/`[EXIT] <nonterminal>`: [`parser.c`](./parser.c#L266-L282)), and concrete `Parse-Tree` output file (`Syntax Analysis: ACCEPTED`/`REJECTED`, escaped terminal leaves, and inline `ERROR` nodes: [`parser.c`](./parser.c#L1112-L1152)).
+- [ ] **Medium — Fix `run.bat` build claim (Introduction → *Tooling Pipeline*):**
+  - Clarify that [`run.bat`](./run.bat#L18-L39) drives **execution only** (it checks for prebuilt `lexer.exe` and `parser.exe` and does not compile them); builds are performed separately with `gcc`/`clang`.
+- [ ] **Medium — Document dual syntactic role of `:` in §8.1 *Delimiters* (and Introduction):**
+  - Note that `:` (`TOKEN_ACCESSOR`) is used both as the object-method accessor (`ULAM:...`, `RESIBO:...`) and as the required branch delimiter in `KASO <literal>:` and `IBA:` ([`parser.c`](./parser.c#L630), [`L639`](./parser.c#L639)), matching §12.3 and EBNF §4.
+- [ ] **Medium — Soften "COBOL's strict separation" prose (Introduction & EBNF §1):**
+  - Align prose with EBNF §2/§4 and [`parser.c`](./parser.c#L565-L581), [`L753-L780`](./parser.c#L753-L780): syntactically, `<data_section>` permits `BASA`, assignments, and any `ULAM`/`RESIBO` method calls, and phase blocks (`ORDER`–`BAYAD`) permit `<declaration>`s and `ULAM:ilagay(...)`.
+- [ ] **Medium — Document remaining implemented tooling, scanner, and parser behaviors (Introduction → *Tooling Pipeline*, §6/§8/EBNF):**
+  - **Interactive error prompt & `q`/`Q` quit flow:** Pressing `Enter` recovers; typing `q`/`Q` halts early and writes a partial `Parse-Tree`; `stdin` EOF logs a notice and continues recovery ([`parser.c`](./parser.c#L296-L305), [`L1209-L1211`](./parser.c#L1209-L1211)).
+  - **Panic-mode synchronization & progress guards:** `synchronize()` stops at `.` (consumed), `}` (preserved), statement-start tokens, phase verbs (`ORDER`, `LUTO`, `HAIN`, `BAYAD`), or `EOF` ([`parser.c`](./parser.c#L354-L374)); `parse_block()` and `parse_data_section()` enforce `previous_pos` forced-skip guards ([`parser.c`](./parser.c#L385-L391), [`L590-L594`](./parser.c#L590-L594)).
+  - **Token-stream contract & post-`BAYAD` `EOF` check:** `parser.exe` cannot read `.rice` files directly and validates `PARSER_TOKEN_STREAM_BEGIN`..`END` plus trailing `TOKEN_EOF` ([`parser.c`](./parser.c#L1005-L1107)); `parse_program()` explicitly rejects tokens after `BAYAD` via `expect(..., TOKEN_KIND_EOF)` ([`parser.c`](./parser.c#L948)).
+  - **Specific lexical diagnostics & decimal lookahead splits:** Document `INVALID` cases (`''`, `'ab'`, unterminated strings/chars, lone `&`/`|`, unrecognized printable ASCII symbols outside literals/comments) and single-digit decimal lookahead splits (`120.` → `BUO` + `.`, `.5` → `.` + `BUO`, `12.34.56` → `NUMERO` + `.` + `BUO`, `12.abc` → `BUO` + `.` + `IDENTIFIER` in [`lexer.c`](./lexer.c#L1849-L1861)).
+  - **`Symbol Table` layout & full classification set:** Note 3-section `tmpfile()` layout (`| ` escaped as `\|`, 1-column `ñ`/`Ñ` alignment: [`lexer.c`](./lexer.c#L1467-L1493), [`L2149-L2223`](./lexer.c#L2149-L2223)) and remaining `accepting_states[]` classes (`IGNORED_NOISE_WORD`, `ARITHMETIC_OPERATOR`, `RELATIONAL_OPERATOR`, `LOGICAL_OPERATOR`, `OPERATOR` for `=`, `IDENTIFIER`, `INTEGER_LITERAL`, `DECIMAL_LITERAL`, `STRING_LITERAL`, `CHARACTER_LITERAL`, `COMMENT`).
+  - **Architecture & exit codes:** Single-translation-unit `#define PARSER_BUILD` + `#include "lexer.c"` ([`parser.c`](./parser.c#L14-L15)); `lexer.exe` requires 1 arg (`0`/`1`), [`run.bat`](./run.bat#L4-L39) exits `2` on usage/missing files, `1` on lexer failure, or propagates `parser.exe`'s status.
+- [ ] **Low — Clarify EBNF abstract names vs. concrete implementation names (EBNF §1, §3, §5, §6):**
+  - Note that `<stmt_list>`, `<noise>`, `<ulam_method>`, and `<resibo_method>` are inlined in [`parser.c`](./parser.c#L381-L541) (not emitted in `Parse-Tree` or `--trace`), and map abstract EBNF terminals (`BUO_LIT`–`LETRA_LIT`, `KUNDISYON_LIT`, `WALA_LIT`, `COMMENT`) to [`lexer.c`](./lexer.c#L1389-L1465) names (`TOKEN_*_LITERAL`, `TOKEN_RES_TAMA`/`TOKEN_RES_MALI`, `TOKEN_KW_WALA`, `LINE_COMMENT`).

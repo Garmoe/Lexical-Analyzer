@@ -222,7 +222,9 @@ The `"\\"` terminal represents the integer-division backslash operator.
 Power is right-recursive via mutual recursion with `<unary>`, supporting both
 right-associativity and negated exponents such as `2 ^ -3`; repeated operators at
 the other levels are parsed with loops. The parser checks expression syntax
-but does not build a tree that records expression grouping.
+and writes the nested concrete parse tree (`<expr>` through `<primary>`) to
+`Parse-Tree`, though it does not build an abstract syntax tree (AST) or
+evaluate expressions.
 
 ## 6. Diagnostics and Limitations
 

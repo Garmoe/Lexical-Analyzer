@@ -520,9 +520,7 @@ static void parse_ulam_call(Parser *p) {
     trace_exit(p, "ulam_call");
 }
 
-/* <resibo_call> -> RESIBO ":" <resibo_method> "(" [ <arg_list> ] ")"
- * <output_stmt> -> RESIBO ":" ilimbag "(" [ <arg_list> ] ")" "."
- */
+/* <resibo_call> -> RESIBO ":" <resibo_method> "(" [ <arg_list> ] ")" */
 static void parse_resibo_call(Parser *p) {
     trace_enter(p, "resibo_call");
     expect(p, TOKEN_KIND_RES_RESIBO, "Expected 'RESIBO'.");
@@ -620,7 +618,6 @@ static void parse_if_stmt(Parser *p) {
 
 /* <case_stmt> -> PILI "(" <expr> ")" "{"
  *                <case_clause> { <case_clause> } [ <default_clause> ] "}"
- *                [ <default_clause> ] "}"
  */
 static void parse_case_clause(Parser *p) {
     trace_enter(p, "case_clause");

@@ -170,9 +170,10 @@ columns:
 
 Recognized comments appear as LINE_COMMENT rows. Lexical errors appear as
 INVALID rows. Below the table, the output includes each scanned character,
-the DFA state transitions, and ACCEPT or REJECT records. ACCEPT records show
-the final state, token, and category, making it visible why a word is
-recognized as a keyword, reserved word, or identifier.
+the DFA state transitions, and PASS, ACCEPT, or REJECT records. PASS rows
+show intermediate accepting states for multi-character lexemes, while ACCEPT
+records show the final state, token, and category, making it visible why a
+word is recognized as a keyword, reserved word, or identifier.
 
 At the end of the report, the lexer writes a machine-readable token stream
 between PARSER_TOKEN_STREAM_BEGIN and PARSER_TOKEN_STREAM_END. Each record
