@@ -14,9 +14,18 @@
 #define PARSER_BUILD
 #include "lexer.c"
 
+#define PARSE_TREE_FILE "Parse-Tree"
+
 /* ================================================================= */
 /* PARSER DATA STRUCTURES                                            */
 /* ================================================================= */
+
+typedef struct {
+    char *data;
+    size_t len;
+    size_t cap;
+    int failed;
+} TreeBuffer;
 
 typedef struct {
     const Token *tokens;
@@ -27,6 +36,8 @@ typedef struct {
     int trace;
     int prompt_on_error;
     int stop_requested;
+    TreeBuffer tree;
+    int tree_depth;
 } Parser;
 
 /*
@@ -71,6 +82,138 @@ static void parse_term(Parser *p);
 static void parse_unary(Parser *p);
 static void parse_power(Parser *p);
 static void parse_primary(Parser *p);
+static void parse_literal(Parser *p);
+
+/* ================================================================= */
+/* PARSE-TREE BUFFER HELPERS                                         */
+/* ================================================================= */
+
+static void tree_buf_init(TreeBuffer *buf) {
+    buf->data = NULL;
+    buf->len = 0;
+    buf->cap = 0;
+    buf->failed = 0;
+}
+
+static void tree_buf_free(TreeBuffer *buf) {
+    free(buf->data);
+    buf->data = NULL;
+    buf->len = 0;
+    buf->cap = 0;
+}
+
+static int tree_buf_reserve(TreeBuffer *buf, size_t extra) {
+    size_t needed;
+    size_t new_cap;
+    char *resized;
+
+    if (buf->failed) {
+        return 0;
+    }
+    if (extra > ((size_t)-1) - buf->len - 1) {
+        buf->failed = 1;
+        return 0;
+    }
+    needed = buf->len + extra + 1;
+    if (needed <= buf->cap) {
+        return 1;
+    }
+
+    new_cap = buf->cap == 0 ? 1024 : buf->cap;
+    while (new_cap < needed) {
+        if (new_cap > ((size_t)-1) / 2) {
+            new_cap = needed;
+            break;
+        }
+        new_cap *= 2;
+    }
+
+    resized = realloc(buf->data, new_cap);
+    if (resized == NULL) {
+        buf->failed = 1;
+        return 0;
+    }
+    buf->data = resized;
+    buf->cap = new_cap;
+    return 1;
+}
+
+static void tree_buf_append_char(TreeBuffer *buf, char c) {
+    if (!tree_buf_reserve(buf, 1)) {
+        return;
+    }
+    buf->data[buf->len++] = c;
+    buf->data[buf->len] = '\0';
+}
+
+static void tree_buf_append_str(TreeBuffer *buf, const char *s) {
+    size_t slen;
+    if (s == NULL) {
+        return;
+    }
+    slen = strlen(s);
+    if (!tree_buf_reserve(buf, slen)) {
+        return;
+    }
+    memcpy(buf->data + buf->len, s, slen);
+    buf->len += slen;
+    buf->data[buf->len] = '\0';
+}
+
+static void tree_buf_append_indent(TreeBuffer *buf, int depth) {
+    int i;
+    for (i = 0; i < depth; ++i) {
+        tree_buf_append_str(buf, "  ");
+    }
+}
+
+static void tree_buf_append_escaped(TreeBuffer *buf, const char *s) {
+    const unsigned char *u = (const unsigned char *)s;
+    if (u == NULL) {
+        return;
+    }
+    while (*u != '\0') {
+        switch (*u) {
+            case '"':  tree_buf_append_str(buf, "\\\""); break;
+            case '\\': tree_buf_append_str(buf, "\\\\"); break;
+            case '\n': tree_buf_append_str(buf, "\\n");  break;
+            case '\r': tree_buf_append_str(buf, "\\r");  break;
+            case '\t': tree_buf_append_str(buf, "\\t");  break;
+            default:   tree_buf_append_char(buf, (char)*u); break;
+        }
+        ++u;
+    }
+}
+
+static void tree_record_nonterminal(Parser *p, const char *name) {
+    tree_buf_append_indent(&p->tree, p->tree_depth);
+    tree_buf_append_char(&p->tree, '<');
+    tree_buf_append_str(&p->tree, name);
+    tree_buf_append_str(&p->tree, ">\n");
+}
+
+static void tree_record_terminal(Parser *p, const Token *tok) {
+    if (tok == NULL || tok->kind == TOKEN_KIND_EOF) {
+        return;
+    }
+    tree_buf_append_indent(&p->tree, p->tree_depth);
+    tree_buf_append_str(&p->tree, dfa_token_kind_name(tok->kind));
+    tree_buf_append_str(&p->tree, " \"");
+    tree_buf_append_escaped(&p->tree, tok->lexeme);
+    tree_buf_append_str(&p->tree, "\"\n");
+}
+
+static void tree_record_error(Parser *p, const Token *tok, const char *msg) {
+    char prefix[96];
+    snprintf(prefix, sizeof prefix, "ERROR [Line %zu, Column %zu] near \"",
+             tok->line, tok->column);
+    tree_buf_append_indent(&p->tree, p->tree_depth);
+    tree_buf_append_str(&p->tree, prefix);
+    tree_buf_append_escaped(&p->tree, tok->lexeme);
+    tree_buf_append_str(&p->tree, "\": ");
+    tree_buf_append_str(&p->tree, msg);
+    tree_buf_append_char(&p->tree, '\n');
+}
 
 /* ================================================================= */
 /* SINGLE-TOKEN LOOKAHEAD IN RECURSIVE-DESCENT PARSING                */
@@ -97,7 +240,7 @@ static const Token *current(Parser *p) {
     return &eof_tok;
 }
 
-static void advance(Parser *p) {
+static void skip_token(Parser *p) {
     if (p->stop_requested) {
         return;
     }
@@ -112,14 +255,27 @@ static void advance(Parser *p) {
     }
 }
 
+static void advance(Parser *p) {
+    if (p->stop_requested) {
+        return;
+    }
+    tree_record_terminal(p, current(p));
+    skip_token(p);
+}
+
 static void trace_enter(Parser *p, const char *nonterminal) {
     if (p->trace) {
         printf("  [ENTER] <%s> at Line %zu, Column %zu (Token: '%s')\n",
                nonterminal, current(p)->line, current(p)->column, current(p)->lexeme);
     }
+    tree_record_nonterminal(p, nonterminal);
+    p->tree_depth++;
 }
 
 static void trace_exit(Parser *p, const char *nonterminal) {
+    if (p->tree_depth > 0) {
+        p->tree_depth--;
+    }
     if (p->trace) {
         printf("  [EXIT]  <%s>\n", nonterminal);
     }
@@ -130,12 +286,13 @@ static void trace_exit(Parser *p, const char *nonterminal) {
 /* ================================================================= */
 
 static void syntax_error(Parser *p, const char *msg) {
-    if (p->panic_mode) return; /* Suppress cascaded error noise during recovery */
+    if (p->panic_mode || p->stop_requested) return; /* Suppress cascaded error noise during recovery */
     p->error_count++;
     p->panic_mode = 1;
     const Token *tok = current(p);
     fprintf(stderr, "Syntax Error [Line %zu, Column %zu] near '%s': %s\n",
             tok->line, tok->column, tok->lexeme, msg);
+    tree_record_error(p, tok, msg);
     if (p->prompt_on_error) {
         char response[64];
         fputs("Continue parsing? Press Enter to recover, or type q to quit: ", stderr);
@@ -199,7 +356,7 @@ static void synchronize(Parser *p) {
     while (current(p)->kind != TOKEN_KIND_EOF) {
         /* Skip to likely statement/phase boundaries (synchronizing tokens). */
         if (current(p)->kind == TOKEN_KIND_TERMINATOR) {
-            advance(p);
+            skip_token(p);
             return;
         }
         if (current(p)->kind == TOKEN_KIND_RBRACE) {
@@ -212,7 +369,7 @@ static void synchronize(Parser *p) {
             current(p)->kind == TOKEN_KIND_RES_BAYAD) {
             return;
         }
-        advance(p);
+        skip_token(p);
     }
 }
 
@@ -230,7 +387,7 @@ static void parse_block(Parser *p) {
         if (p->pos == previous_pos &&
             current(p)->kind != TOKEN_KIND_RBRACE &&
             current(p)->kind != TOKEN_KIND_EOF) {
-            advance(p);
+            skip_token(p);
         }
     }
     expect(p, TOKEN_KIND_RBRACE, "Expected '}' to close block.");
@@ -290,9 +447,12 @@ static void parse_declaration(Parser *p) {
     if (!is_type(current(p)->kind)) {
         syntax_error(p, "Expected data type (SALITA, NUMERO, BUO, LETRA, KUNDISYON).");
         synchronize(p);
+        trace_exit(p, "declaration");
         return;
     }
+    trace_enter(p, "type");
     advance(p); /* consume type */
+    trace_exit(p, "type");
     parse_declarator(p);
     while (current(p)->kind == TOKEN_KIND_SEPARATOR) {
         advance(p); /* consume ',' */
@@ -431,7 +591,7 @@ static void parse_data_section(Parser *p) {
         size_t previous_pos = p->pos;
         parse_data_stmt(p);
         if (p->pos == previous_pos && current(p)->kind != TOKEN_KIND_EOF) {
-            advance(p);
+            skip_token(p);
         }
     }
     trace_exit(p, "data_section");
@@ -466,7 +626,7 @@ static void parse_case_clause(Parser *p) {
     trace_enter(p, "case_clause");
     expect(p, TOKEN_KIND_KW_KASO, "Expected 'KASO'.");
     if (is_literal(current(p)->kind)) {
-        advance(p);
+        parse_literal(p);
     } else {
         syntax_error(p, "Expected a literal after 'KASO'.");
     }
@@ -630,11 +790,24 @@ static void parse_statement(Parser *p) {
  */
 /* ================================================================= */
 
+/* <literal> -> BUO_LITERAL | NUMERO_LITERAL | SALITA_LITERAL | LETRA_LITERAL | TAMA | MALI | WALA */
+static void parse_literal(Parser *p) {
+    trace_enter(p, "literal");
+    if (is_literal(current(p)->kind)) {
+        advance(p);
+    } else {
+        syntax_error(p, "Expected a literal.");
+    }
+    trace_exit(p, "literal");
+}
+
 /* <primary> -> <literal> | IDENTIFIER | <method_call> | "(" <expr> ")" */
 static void parse_primary(Parser *p) {
     trace_enter(p, "primary");
     TokenKind k = current(p)->kind;
-    if (is_literal(k) || k == TOKEN_KIND_IDENTIFIER) {
+    if (is_literal(k)) {
+        parse_literal(p);
+    } else if (k == TOKEN_KIND_IDENTIFIER) {
         advance(p);
     } else if (k == TOKEN_KIND_RES_ULAM || k == TOKEN_KIND_RES_RESIBO) {
         parse_method_call(p);
@@ -757,7 +930,9 @@ static void parse_or_expr(Parser *p) {
 
 /* <expr> -> <or_expr> */
 static void parse_expr(Parser *p) {
+    trace_enter(p, "expr");
     parse_or_expr(p);
+    trace_exit(p, "expr");
 }
 
 /* ================================================================= */
@@ -786,6 +961,12 @@ static void parser_init(Parser *p, const TokenList *list, int trace, int prompt_
     p->trace = trace;
     p->prompt_on_error = prompt_on_error;
     p->stop_requested = 0;
+    tree_buf_init(&p->tree);
+    p->tree_depth = 0;
+}
+
+static void parser_free(Parser *p) {
+    tree_buf_free(&p->tree);
 }
 
 static int token_kind_from_name(const char *name, TokenKind *kind) {
@@ -928,10 +1109,53 @@ malformed_record:
     return 1;
 }
 
+static int write_parse_tree_file(const char *path, const Parser *p) {
+    FILE *out;
+
+    if (p->tree.failed) {
+        fprintf(stderr, "Out of memory building parse tree.\n");
+        return 0;
+    }
+
+    out = fopen(path, "w");
+    if (out == NULL) {
+        fprintf(stderr, "Cannot open parse tree file '%s': %s\n", path, strerror(errno));
+        return 0;
+    }
+
+    if (p->error_count == 0) {
+        fprintf(out, "Syntax Analysis: ACCEPTED (0 errors)\n");
+    } else {
+        fprintf(out, "Syntax Analysis: REJECTED (%d %s)\n",
+                p->error_count, p->error_count == 1 ? "error" : "errors");
+    }
+    fprintf(out, "Parse Tree (partial trees contain ERROR nodes)\n");
+
+    if (p->tree.len > 0) {
+        if (fwrite(p->tree.data, 1, p->tree.len, out) != p->tree.len) {
+            fprintf(stderr, "Error writing parse tree to '%s'.\n", path);
+            fclose(out);
+            return 0;
+        }
+    }
+
+    if (ferror(out)) {
+        fprintf(stderr, "Error writing parse tree to '%s'.\n", path);
+        fclose(out);
+        return 0;
+    }
+    if (fclose(out) != 0) {
+        fprintf(stderr, "Error closing parse tree file '%s'.\n", path);
+        return 0;
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
     int trace = 0;
     int prompt_on_error = 1;
     const char *table_path = SYMBOL_TABLE_FILE;
+    const char *output_path = PARSE_TREE_FILE;
     int table_path_set = 0;
     TokenList token_list;
     Parser p;
@@ -943,11 +1167,17 @@ int main(int argc, char **argv) {
             trace = 1;
         } else if (strcmp(argv[i], "--no-prompt") == 0) {
             prompt_on_error = 0;
+        } else if (strcmp(argv[i], "--output") == 0 || strcmp(argv[i], "-o") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "Usage: %s [symbol-table-file] [--trace] [--no-prompt] [--output <file>]\n", argv[0]);
+                return EXIT_FAILURE;
+            }
+            output_path = argv[++i];
         } else if (!table_path_set) {
             table_path = argv[i];
             table_path_set = 1;
         } else {
-            fprintf(stderr, "Usage: %s [symbol-table-file] [--trace] [--no-prompt]\n", argv[0]);
+            fprintf(stderr, "Usage: %s [symbol-table-file] [--trace] [--no-prompt] [--output <file>]\n", argv[0]);
             return EXIT_FAILURE;
         }
     }
@@ -971,16 +1201,27 @@ int main(int argc, char **argv) {
     parser_init(&p, &token_list, trace, prompt_on_error);
     parse_program(&p);
 
+    int write_ok = write_parse_tree_file(output_path, &p);
     int had_error = (p.error_count > 0);
-    if (p.stop_requested) {
-        fprintf(stderr, "Syntax analysis stopped at the user's request.\n");
-    } else if (!had_error) {
-        printf("Syntax analysis completed successfully. Lexer symbol table '%s' is syntactically valid.\n",
-               table_path);
-    } else {
-        fprintf(stderr, "Syntax analysis completed with %d error(s).\n", p.error_count);
+    if (!write_ok) {
+        parser_free(&p);
+        token_list_free(&token_list);
+        return EXIT_FAILURE;
     }
 
+    if (p.stop_requested) {
+        fprintf(stderr, "Syntax analysis stopped at the user's request. Partial parse tree written to '%s'.\n",
+                output_path);
+    } else if (!had_error) {
+        printf("Syntax analysis completed successfully. Lexer symbol table '%s' is syntactically valid.\n"
+               "Parse tree written to '%s'.\n",
+               table_path, output_path);
+    } else {
+        fprintf(stderr, "Syntax analysis completed with %d error(s). Parse tree written to '%s'.\n",
+                p.error_count, output_path);
+    }
+
+    parser_free(&p);
     token_list_free(&token_list);
     return had_error ? EXIT_FAILURE : EXIT_SUCCESS;
 }

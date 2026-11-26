@@ -23,9 +23,10 @@ grammar rules and call one another as the input is recognized.
 The parser reads the lexer-generated **Symbol Table** report. It does not
 open or scan a `.rice` source file directly.
 
-> **Scope:** The parser validates syntax. It does not execute programs, build
-> an abstract syntax tree (AST), check variable declarations or types, or run
-> the transaction state machine.
+> **Scope:** The parser validates syntax and writes an indented concrete parse
+> tree (with `ERROR` nodes on syntax errors) to `Parse-Tree`. It does not
+> execute programs, build an abstract syntax tree (AST), check variable
+> declarations or types, or run the transaction state machine.
 
 ## 2. Parsing Pipeline
 
@@ -44,6 +45,7 @@ JAVArice source (.rice)
                          +--> Loads tokens and source positions
                          +--> Rejects lexical-error tokens
                          +--> Checks program syntax
+                         +--> Writes indented parse tree to Parse-Tree
 ```
 
 The lexer must run first. By default, the parser looks for a file named
@@ -77,10 +79,11 @@ On syntax errors, the parser prompts whether to continue recovery. Use
 
 | Invocation                                   | Purpose                                                       |
 | :------------------------------------------- | :------------------------------------------------------------ |
-| `parser.exe`                                 | Reads `Symbol Table` from the current directory.              |
+| `parser.exe`                                 | Reads `Symbol Table` and writes `Parse-Tree` in the current directory. |
 | `parser.exe <report-file>`                   | Reads the specified lexer report.                             |
 | `parser.exe <report-file> --trace` (or `-t`) | Parses the report and prints routine trace entries.           |
 | `parser.exe [report-file] --no-prompt`       | Disables the interactive prompt on syntax errors for scripts. |
+| `parser.exe [report-file] --output <file>` (or `-o <file>`) | Writes the parse tree report to `<file>` instead of `Parse-Tree`. |
 
 The parser expects a lexer report containing the machine-readable token
 stream; passing a `.rice` source file directly is not supported.

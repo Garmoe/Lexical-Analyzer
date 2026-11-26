@@ -169,9 +169,9 @@ states to token kinds and classifications.
 | Keywords (19)               | `LETRA`, `SALITA`, `BUO`, `BASA`, `NUMERO`, `KUNDISYON`, `KUNG`, `KUNDI`, `ULIT`, `HABANG`, `HANGGANG`, `HAKBANG`, `PARA`, `PILI`, `KASO`, `IBA`, `HINTO`, `TULOY`, `WALA`                   |
 | Other reserved words (20)   | `TAMA`, `MALI`, `KATUMBAS`, `ULAM`, `RESIBO`, `ORDER`, `LUTO`, `HAIN`, `BAYAD`, `ilagay`, `meron`, `kumuha`, `dagdag`, `bawas`, `kalkula`, `diskwento`, `bayaran`, `ilimbag`, `linisin`, `hatian` |
 | Noise words (11)            | `po`, `na`, `lang`, `at`, `nang`, `ng`, `ang`, `ay`, `nito`, `opo`, `ngani`                                                                                                                       |
-| Operators (17)              | `+`, `-`, `*`, `/`, `%`, `^`, `\`, `=`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `!`, `&&`, `||`                                                                                                         |
+| Operators (18)              | `+`, `-`, `*`, `/`, `%`, `^`, `\`, `=`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `!`, `&&`, `||`, `:` (accessor)                                                                                         |
 | Delimiters and brackets (4) | `(`, `)`, `{`, `}`                                                                                                                                                                                |
-| Other punctuation           | `.` terminator, `,` separator, `:` accessor                                                                                                                                                       |
+| Punctuation (2)             | `.` terminator, `,` separator                                                                                                                                                                     |
 
 The lexer also recognizes integer (`BUO_LITERAL`), decimal
 (`NUMERO_LITERAL`), string (`SALITA_LITERAL`), and character

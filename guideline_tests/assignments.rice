@@ -1,5 +1,5 @@
 @ Guideline: variable assignment using expressions
-NUMERO bilang = 1.
+BUO bilang = 1.
 bilang = bilang + 1.
 
 ORDER { }

@@ -1,9 +1,11 @@
 JAVARICE C LEXICAL ANALYZER
 ===========================
 
-This folder contains an independent C implementation of the JAVArice lexer.
-It reads the source one character at a time and uses a finite automaton,
-starting at state q0, to recognize lexemes and produce tokens.
+This folder contains an independent C implementation of the JAVArice lexer
+and recursive-descent parser. The lexer uses an explicit finite automaton,
+starting at state q0, together with scanner lookahead for decimal points,
+two-character operators, and two-byte UTF-8 ñ/Ñ sequences to recognize
+lexemes and produce tokens.
 
 
 CLONING THE REPOSITORY
@@ -93,9 +95,12 @@ The launcher stops if lexing fails. To run the stages separately:
     .\parser.exe
 
 The parser reads the machine-readable token stream embedded in the generated
-"Symbol Table" report. To use a different report or enable parser tracing:
+"Symbol Table" report and writes an indented parse tree to "Parse-Tree" in
+the current working directory. To use a different report, change the output
+file, or enable parser tracing:
 
     .\parser.exe ".\Symbol Table" --trace
+    .\parser.exe ".\Symbol Table" --output .\Parse-Tree
 
 After a syntax error, the parser prompts whether to continue recovery. Use
 `--no-prompt` for non-interactive runs.
@@ -143,9 +148,13 @@ FINITE AUTOMATON AND TOKENIZATION
 The DFA transitions are explicit in lexer.c. dfa_step switches on the current
 state, then switches on the input character to select the next state. For
 example, B moves to WORD_B, U moves to WORD_BU, and O moves to WORD_BUO.
-Reaching an accepting state determines the token; no completed-word comparison
-is performed. ORDERX continues through the identifier path and is emitted as
-an identifier rather than as ORDER followed by another token.
+For word tokens and standard symbols, reaching an accepting state determines
+the token without completed-word string comparisons; ORDERX continues through
+the identifier path and is emitted as an identifier rather than as ORDER
+followed by another token. In addition, lexer_scan applies one-character
+lookahead for decimal points (distinguishing 120.00 from 120.) and
+two-character operators (such as == and &&), and handles two-byte UTF-8 ñ/Ñ
+sequences directly when scanning identifiers, literals, and comments.
 
 lexer.c maps the resulting token kind to its printed label and writes the
 token-table and acceptance records.
