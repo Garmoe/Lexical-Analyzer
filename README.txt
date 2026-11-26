@@ -104,8 +104,9 @@ The sample program demonstrates `BASA(target[, prompt])` input,
 `RESIBO:ilimbag(...)` output, the `HABANG`, `ULIT ... HABANG`, and `PARA`
 loop forms, and `PILI`/`KASO`/`IBA` case selection.
 
-See PARSER_CODE_GUIDE.md for the parser's grammar, token-stream format, and
-current limitations.
+See CODE_GUIDE.md, PARSER_CODE_GUIDE.md, and Implement-Roadmap.md for the
+lexer architecture, parser grammar, token-stream format, current limitations,
+and reconciliation roadmap.
 
 On macOS, compile with Clang from Terminal in this folder:
 
@@ -130,9 +131,10 @@ To build and run the Recursive-Descent parser:
     ./parser
 
 The input file must have the .rice extension and contain supported
-printable ASCII text. The lexer creates or replaces a file named
-"Symbol Table" (with no file extension)
-in the current working directory.
+printable ASCII text, standard whitespace (spaces, tabs, carriage returns,
+newlines), and the two-byte UTF-8 Filipino letters ñ and Ñ. The lexer creates
+or replaces a file named "Symbol Table" (with no file extension) in the
+current working directory.
 
 
 FINITE AUTOMATON AND TOKENIZATION
@@ -174,7 +176,8 @@ LEXEME AND TOKEN TABLES
 
 The counts below match the transitions and accepting states in lexer.c:
 19 keywords, 39 reserved words (including the keywords), 11 noise words,
-17 operation symbols, and 4 delimiters/brackets.
+17 operation symbols, 4 brackets, 3 punctuation/accessor delimiters (., ,, :),
+and 2 literal boundary delimiters (", ').
 
 KEYWORDS (19)
 Lexeme       Token
@@ -259,7 +262,7 @@ Lexeme       Token
 &&           TOKEN_LOGIC_AND
 ||           TOKEN_LOGIC_OR
 
-DELIMITERS AND BRACKETS (4)
+BRACKETS (4) AND DELIMITERS (5)
 Lexeme       Token
 ------------ ----------------------
 (            TOKEN_LPAREN
@@ -269,6 +272,7 @@ Lexeme       Token
 
 The colon (:) is recognized as TOKEN_ACCESSOR.
 The punctuation symbols . and , are recognized as tokens (TOKEN_TERMINATOR and TOKEN_SEPARATOR).
+Double quotes (") and single quotes (') delimit SALITA string literals and LETRA character literals.
 
 
 
@@ -276,23 +280,33 @@ OTHER LEXICAL ELEMENTS
 ----------------------
 
 Identifiers:
-    Start with an ASCII letter; subsequent characters may
-    also include digits.
+    Start with an ASCII letter (A-Z, a-z) or Filipino letter (Ñ, ñ);
+    subsequent characters may include letters (A-Z, a-z, Ñ, ñ), digits
+    (0-9), and underscores (_). Identifiers cannot begin with a digit or
+    underscore.
 
 Numeric literals:
     Integers and decimal numbers with digits on both sides of the decimal
     point.
 
 String literals:
-    Double-quoted text on one source line.
+    Double-quoted text on one source line (supports UTF-8 ñ/Ñ).
+
+Character literals:
+    Single-quoted single character on one source line (supports UTF-8 ñ/Ñ).
+    Empty (''), multi-character, and unterminated character literals are
+    reported as lexical errors.
 
 Comments:
     Begin with @ and continue to the end of the line.
 
 Whitespace:
-    Spaces, tabs, and line endings.
+    Spaces, tabs, and line endings (used to track line/column coordinates
+    and discarded before parser token emission).
 
-Unsupported control characters, non-ASCII bytes, unknown symbols, and
-unterminated strings are reported as lexical errors. The lexer writes the
-symbol-table file when lexical errors are found and exits with a failure
-status.
+Unsupported control characters and non-ASCII bytes other than UTF-8 ñ/Ñ are
+rejected during file reading. Unknown symbols, identifiers starting with a
+digit or underscore, lone & or |, invalid/unterminated character literals,
+and unterminated strings are reported as lexical errors (INVALID). The lexer
+writes the symbol-table file when lexical errors are found and exits with a
+failure status.

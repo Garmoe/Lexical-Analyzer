@@ -648,15 +648,15 @@ static void parse_primary(Parser *p) {
     trace_exit(p, "primary");
 }
 
-/* Right recursion gives exponentiation right associativity:
- * <power> -> <primary> [ "^" <power> ]
+/* Mutual recursion with <unary> gives right associativity and allows negated exponents:
+ * <power> -> <primary> [ "^" <unary> ]
  */
 static void parse_power(Parser *p) {
     trace_enter(p, "power");
     parse_primary(p);
     if (current(p)->kind == TOKEN_KIND_OP_POW) {
         advance(p);
-        parse_power(p); /* Right-recursive call */
+        parse_unary(p); /* Right-recursive via <unary> -> <power> */
     }
     trace_exit(p, "power");
 }
@@ -764,7 +764,7 @@ static void parse_expr(Parser *p) {
 /* 6. ENTRY POINT: start production and complete-input check          */
 /* ================================================================= */
 
-/* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> [ { <statement> } ] */
+/* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> */
 static void parse_program(Parser *p) {
     trace_enter(p, "program");
     parse_data_section(p);
@@ -772,11 +772,6 @@ static void parse_program(Parser *p) {
     parse_luto_phase(p);
     parse_hain_phase(p);
     parse_bayad_phase(p);
-
-    /* Allow optional cleanup / trailing statements if present */
-    while (is_statement_start(current(p)->kind)) {
-        parse_statement(p);
-    }
 
     expect(p, TOKEN_KIND_EOF, "Unexpected trailing tokens after program.");
     trace_exit(p, "program");
@@ -901,14 +896,10 @@ static int load_token_stream(const char *path, TokenList *list) {
         }
         lexeme[hex_length / 2] = '\0';
 
-        {
-            size_t previous_count = list->count;
-            token_list_append(list, kind, lexeme, token_line, token_column);
-            if (list->count == previous_count) {
-                fprintf(stderr, "Out of memory loading token stream from '%s'.\n", path);
-                fclose(input);
-                return 0;
-            }
+        if (!token_list_append(list, kind, lexeme, token_line, token_column)) {
+            fprintf(stderr, "Out of memory loading token stream from '%s'.\n", path);
+            fclose(input);
+            return 0;
         }
         continue;
 

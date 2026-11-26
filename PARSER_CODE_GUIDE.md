@@ -75,11 +75,12 @@ To select a report explicitly or enable recursive-descent tracing:
 On syntax errors, the parser prompts whether to continue recovery. Use
 `--no-prompt` for non-interactive runs.
 
-| Invocation                         | Purpose                                             |
-| :--------------------------------- | :-------------------------------------------------- |
-| `parser.exe`                       | Reads `Symbol Table` from the current directory.    |
-| `parser.exe <report-file>`         | Reads the specified lexer report.                   |
-| `parser.exe <report-file> --trace` | Parses the report and prints routine trace entries. |
+| Invocation                                   | Purpose                                                       |
+| :------------------------------------------- | :------------------------------------------------------------ |
+| `parser.exe`                                 | Reads `Symbol Table` from the current directory.              |
+| `parser.exe <report-file>`                   | Reads the specified lexer report.                             |
+| `parser.exe <report-file> --trace` (or `-t`) | Parses the report and prints routine trace entries.           |
+| `parser.exe [report-file] --no-prompt`       | Disables the interactive prompt on syntax errors for scripts. |
 
 The parser expects a lexer report containing the machine-readable token
 stream; passing a `.rice` source file directly is not supported.
@@ -122,7 +123,7 @@ The parser recognizes this high-level structure:
 
 ```ebnf
 <program>       ::= <data_section> <order_phase> <luto_phase>
-                    <hain_phase> <bayad_phase> { <statement> } EOF
+                    <hain_phase> <bayad_phase> EOF
 <data_section>  ::= { <data_stmt> }
 <order_phase>   ::= ORDER <block>
 <luto_phase>    ::= LUTO <block>
@@ -131,7 +132,7 @@ The parser recognizes this high-level structure:
 <block>         ::= "{" { <statement> } "}"
 ```
 
-Blocks may be empty. The parser also allows statements after `BAYAD`.
+Blocks may be empty, and statements after `BAYAD` are rejected.
 Comments and noise words are skipped while parsing and may occur between
 syntactic tokens.
 
@@ -148,7 +149,6 @@ syntactic tokens.
 <method_call>   ::= <ulam_call> | <resibo_call>
 <ulam_call>     ::= ULAM ":" <ulam_method> "(" [ <arg_list> ] ")"
 <resibo_call>   ::= RESIBO ":" <resibo_method> "(" [ <arg_list> ] ")"
-<output_stmt>   ::= RESIBO ":" ilimbag "(" [ <arg_list> ] ")" "."
 <ulam_method>   ::= ilagay | meron | kumuha | bawas
 <resibo_method> ::= dagdag | bawas | kalkula | diskwento | bayaran
                   | ilimbag | linisin | hatian
@@ -156,8 +156,9 @@ syntactic tokens.
 ```
 
 `BASA` reads into an identifier and accepts an optional prompt expression.
-`RESIBO:ilimbag(...)` is the output form; both are syntax only and do not
-perform runtime input or output in the parser.
+`RESIBO:ilimbag(...)` is parsed through `<resibo_call>` / `<method_stmt>`
+(there is no separate `<output_stmt>` routine); both are syntax only and do
+not perform runtime input or output, nor validate argument counts or types.
 
 The method names accepted by the current parser are:
 
@@ -207,7 +208,7 @@ Expression parsing uses separate precedence levels, from loosest to tightest:
 <additive>      ::= <term> { ( "+" | "-" ) <term> }
 <term>          ::= <unary> { ( "*" | "/" | "%" | "\\" ) <unary> }
 <unary>         ::= ( "!" | "-" ) <unary> | <power>
-<power>         ::= <primary> [ "^" <power> ]
+<power>         ::= <primary> [ "^" <unary> ]
 <primary>       ::= <literal> | IDENTIFIER | <method_call>
                   | "(" <expr> ")"
 <literal>       ::= BUO_LITERAL | NUMERO_LITERAL | SALITA_LITERAL
@@ -215,9 +216,10 @@ Expression parsing uses separate precedence levels, from loosest to tightest:
 ```
 
 The `"\\"` terminal represents the integer-division backslash operator.
-Power is right-recursive; repeated operators at the other levels are parsed
-with loops. The parser checks expression syntax but does not build a tree
-that records expression grouping.
+Power is right-recursive via mutual recursion with `<unary>`, supporting both
+right-associativity and negated exponents such as `2 ^ -3`; repeated operators at
+the other levels are parsed with loops. The parser checks expression syntax
+but does not build a tree that records expression grouping.
 
 ## 6. Diagnostics and Limitations
 
@@ -226,13 +228,17 @@ explanation. The token stream carries source positions from the lexer into
 the parser. Pass `--trace` or `-t` to print `[ENTER]` and `[EXIT]` entries
 for parsing routines.
 
-| Limitation         | Current behavior                                                                                            |
-| :----------------- | :---------------------------------------------------------------------------------------------------------- |
-| Jump statements    | `HINTO` and `TULOY` are not restricted to loop bodies.                                                      |
-| Phase rules        | Statements are not restricted by transaction phase.                                                         |
-| Method validation  | Built-in method argument counts and types are not checked.                                                  |
-| Error recovery     | Some malformed input can leave the parser at the same synchronization token and prevent progress.           |
-| LL(1) verification | The parser uses one-token lookahead, but the grammar has not been formally verified with FIRST/FOLLOW sets. |
+| Limitation            | Current behavior                                                                                            |
+| :-------------------- | :---------------------------------------------------------------------------------------------------------- |
+| Jump statements       | `HINTO` and `TULOY` are not restricted to loop bodies.                                                      |
+| Phase rules           | Statements are not restricted by transaction phase.                                                         |
+| Method validation     | Built-in method argument counts and types are not checked.                                                  |
+| Null statements       | Standalone `WALA.`, `MALI.`, and `TAMA.` statements are accepted (`parse_null_stmt()`); review deferred.    |
+| Lexeme length cap     | `Token.lexeme` is fixed at 255 bytes in the token stream; longer lexemes are truncated by the lexer.        |
+| Interactive prompt    | Prompts `stdin` on syntax error by default (including via `run.bat`); pass `--no-prompt` for non-interactive runs. |
+| Error recovery        | Some malformed input can leave the parser at the same synchronization token and prevent progress.           |
+| LL(1) verification    | The parser uses one-token lookahead, but the grammar has not been formally verified with FIRST/FOLLOW sets. |
 
-Improve error recovery before relying on the parser to handle arbitrary
-invalid input.
+See [`Implement-Roadmap.md`](./Implement-Roadmap.md) for the full PDF-vs-code
+reconciliation plan. Improve error recovery before relying on the parser to
+handle arbitrary invalid input.

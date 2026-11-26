@@ -6,9 +6,10 @@ ULAM:ilagay("Kañin", 15.00).
 NUMERO bayad_pera = 500.00.
 NUMERO bilang_order = 2.
 NUMERO subtotal = 120.00 * bilang_order + 15.00 * bilang_order.
-LETRA station = "A".
+LETRA station = 'A'.
 SALITA customer = "Maya".
 BUO sukli_barya = 0.
+BUO bilang_tao = 2.
 KUNDISYON may_sapat_na_stock = TAMA.
 BASA(customer, "Pangalan ng customer: ").
 
@@ -31,8 +32,8 @@ LUTO na {
     RESIBO:kalkula().
     NUMERO buwis = subtotal / 10.
     NUMERO kabuuan = subtotal + buwis.
-    NUMERO bawas_presyo = RESIBO:diskwento(kabuuan, 10).
-    NUMERO presyo_bawat_order = RESIBO:hatian(bawas_presyo, bilang_order).
+    NUMERO bawas_presyo = RESIBO:diskwento(10.00).
+    NUMERO presyo_bawat_order = RESIBO:hatian(bilang_tao).
     NUMERO tira = kabuuan % 10.
     NUMERO tantiya = kabuuan ^ 1 \ 1.
 
@@ -63,45 +64,45 @@ BAYAD lang {
     } KUNDI {
         RESIBO:ilimbag().
     }
-}
 
-@ Close the register after all orders are complete.
-NUMERO natitirang_order = bilang_order.
-HABANG (natitirang_order > 0) {
-    natitirang_order = natitirang_order - 1.
+    @ Close the register after all orders are complete.
+    NUMERO natitirang_order = bilang_order.
+    HABANG (natitirang_order > 0) {
+        natitirang_order = natitirang_order - 1.
 
-    KUNG natitirang_order > 0 {
-        TULOY.
-    } KUNDI {
-        HINTO.
+        KUNG natitirang_order > 0 {
+            TULOY.
+        } KUNDI {
+            HINTO.
+        }
     }
-}
 
-ULIT {
-    RESIBO:ilimbag().
-} HABANG (natitirang_order > 0)
+    ULIT {
+        RESIBO:ilimbag().
+    } HABANG (natitirang_order > 0)
 
-PARA numero_iterasyon = 1 HANGGANG 3 HAKBANG 1 {
-    RESIBO:ilimbag().
-}
-
-PARA segundo_iterasyon = 1 HANGGANG 2 {
-    RESIBO:ilimbag().
-}
-
-SALITA ulam_pili = "Adobo".
-PILI (ulam_pili) {
-    KASO "Adobo": {
-        RESIBO:ilimbag("Napili: " + ulam_pili).
+    PARA numero_iterasyon = 1 HANGGANG 3 HAKBANG 1 {
+        RESIBO:ilimbag().
     }
-    KASO "Sinigang": {
-        RESIBO:ilimbag("Napili: " + ulam_pili).
-    }
-    IBA: {
-        RESIBO:ilimbag("Walang katugmang ulam.").
-    }
-}
 
-ULAM:bawas("Adobo", bilang_order).
-RESIBO:linisin().
+    PARA segundo_iterasyon = 1 HANGGANG 2 {
+        RESIBO:ilimbag().
+    }
+
+    SALITA ulam_pili = "Adobo".
+    PILI (ulam_pili) {
+        KASO "Adobo": {
+            RESIBO:ilimbag("Napili: " + ulam_pili).
+        }
+        KASO "Sinigang": {
+            RESIBO:ilimbag("Napili: " + ulam_pili).
+        }
+        IBA: {
+            RESIBO:ilimbag("Walang katugmang ulam.").
+        }
+    }
+
+    ULAM:bawas("Adobo", bilang_order).
+    RESIBO:linisin().
+}
 

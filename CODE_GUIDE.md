@@ -153,8 +153,9 @@ exiting with failure.
 | `STATE_COMMENT`    | `904` | Line comment scanning state (`@...`).   |
 | `STATE_ERROR`      | `905` | Error transition state.                 |
 | `STATE_CHAR`       | `906` | Character literal body state.           |
-| `STATE_STRING_END` | `907` | Accepting state for strings.            |
-| `STATE_CHAR_END`   | `908` | Accepting state for character literals. |
+| `STATE_STRING_END` | `907` | Accepting state for strings.                           |
+| `STATE_CHAR_END`   | `908` | Accepting state for character literals.                |
+| `STATE_CHAR_READ`  | `909` | Character literal state after reading one character.   |
 
 Word states range from `WORD_L` (`1`) through `WORD_BASA` (`203`).
 Symbol and operator states range from `SYMBOL_DOT` (`920`) through
