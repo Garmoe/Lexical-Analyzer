@@ -60,11 +60,20 @@ gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
 .\parser.exe
 ```
 
+For a single-command lexer-to-parser run on Windows, use:
+
+```powershell
+.\run.bat .\program.rice
+```
+
 To select a report explicitly or enable recursive-descent tracing:
 
 ```powershell
 .\parser.exe ".\Symbol Table" --trace
 ```
+
+On syntax errors, the parser prompts whether to continue recovery. Use
+`--no-prompt` for non-interactive runs.
 
 | Invocation                         | Purpose                                             |
 | :--------------------------------- | :-------------------------------------------------- |

@@ -81,17 +81,24 @@ To run the invalid-token demonstration:
 
     .\lexer.exe .\program_invalid.rice
 
-To build and run the Recursive-Descent parser, first generate the lexer output,
-then compile the parser and point it at that output:
+To build the Recursive-Descent parser and run the full lexer-to-parser pipeline:
+
+    gcc -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer.exe
+    gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
+    .\run.bat .\program.rice
+
+The launcher stops if lexing fails. To run the stages separately:
 
     .\lexer.exe .\program.rice
-    gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
     .\parser.exe
 
 The parser reads the machine-readable token stream embedded in the generated
 "Symbol Table" report. To use a different report or enable parser tracing:
 
     .\parser.exe ".\Symbol Table" --trace
+
+After a syntax error, the parser prompts whether to continue recovery. Use
+`--no-prompt` for non-interactive runs.
 
 The sample program demonstrates `BASA(target[, prompt])` input,
 `RESIBO:ilimbag(...)` output, the `HABANG`, `ULIT ... HABANG`, and `PARA`

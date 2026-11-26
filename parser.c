@@ -25,6 +25,8 @@ typedef struct {
     int error_count;
     int panic_mode;
     int trace;
+    int prompt_on_error;
+    int stop_requested;
 } Parser;
 
 /*
@@ -77,6 +79,10 @@ static void parse_primary(Parser *p);
 /* ================================================================= */
 
 static const Token *current(Parser *p) {
+    static const Token eof_tok = { TOKEN_KIND_EOF, "EOF", 0, 0 };
+    if (p->stop_requested) {
+        return &eof_tok;
+    }
     while (p->pos < p->count &&
           (p->tokens[p->pos].kind == TOKEN_KIND_LINE_COMMENT ||
            p->tokens[p->pos].kind == TOKEN_KIND_NOISE_WORD)) {
@@ -88,13 +94,16 @@ static const Token *current(Parser *p) {
     if (p->count > 0) {
         return &p->tokens[p->count - 1]; /* TOKEN_KIND_EOF */
     }
-    static const Token eof_tok = { TOKEN_KIND_EOF, "EOF", 0, 0 };
     return &eof_tok;
 }
 
 static void advance(Parser *p) {
+    if (p->stop_requested) {
+        return;
+    }
     if (p->pos < p->count) {
         p->pos++;
+        p->panic_mode = 0;
     }
     while (p->pos < p->count &&
           (p->tokens[p->pos].kind == TOKEN_KIND_LINE_COMMENT ||
@@ -127,6 +136,16 @@ static void syntax_error(Parser *p, const char *msg) {
     const Token *tok = current(p);
     fprintf(stderr, "Syntax Error [Line %zu, Column %zu] near '%s': %s\n",
             tok->line, tok->column, tok->lexeme, msg);
+    if (p->prompt_on_error) {
+        char response[64];
+        fputs("Continue parsing? Press Enter to recover, or type q to quit: ", stderr);
+        fflush(stderr);
+        if (fgets(response, sizeof response, stdin) == NULL) {
+            fputs("\nNo response available; continuing recovery.\n", stderr);
+        } else if (response[0] == 'q' || response[0] == 'Q') {
+            p->stop_requested = 1;
+        }
+    }
 }
 
 static void expect(Parser *p, TokenKind expected, const char *err_msg) {
@@ -206,7 +225,13 @@ static void parse_block(Parser *p) {
     trace_enter(p, "block");
     expect(p, TOKEN_KIND_LBRACE, "Expected '{' to begin block.");
     while (current(p)->kind != TOKEN_KIND_RBRACE && current(p)->kind != TOKEN_KIND_EOF) {
+        size_t previous_pos = p->pos;
         parse_statement(p);
+        if (p->pos == previous_pos &&
+            current(p)->kind != TOKEN_KIND_RBRACE &&
+            current(p)->kind != TOKEN_KIND_EOF) {
+            advance(p);
+        }
     }
     expect(p, TOKEN_KIND_RBRACE, "Expected '}' to close block.");
     trace_exit(p, "block");
@@ -403,7 +428,11 @@ static void parse_data_section(Parser *p) {
            current(p)->kind == TOKEN_KIND_KW_BASA ||
            current(p)->kind == TOKEN_KIND_RES_ULAM ||
            current(p)->kind == TOKEN_KIND_RES_RESIBO) {
+        size_t previous_pos = p->pos;
         parse_data_stmt(p);
+        if (p->pos == previous_pos && current(p)->kind != TOKEN_KIND_EOF) {
+            advance(p);
+        }
     }
     trace_exit(p, "data_section");
 }
@@ -753,13 +782,15 @@ static void parse_program(Parser *p) {
     trace_exit(p, "program");
 }
 
-static void parser_init(Parser *p, const TokenList *list, int trace) {
+static void parser_init(Parser *p, const TokenList *list, int trace, int prompt_on_error) {
     p->tokens = list->items;
     p->count = list->count;
     p->pos = 0;
     p->error_count = 0;
     p->panic_mode = 0;
     p->trace = trace;
+    p->prompt_on_error = prompt_on_error;
+    p->stop_requested = 0;
 }
 
 static int token_kind_from_name(const char *name, TokenKind *kind) {
@@ -908,6 +939,7 @@ malformed_record:
 
 int main(int argc, char **argv) {
     int trace = 0;
+    int prompt_on_error = 1;
     const char *table_path = SYMBOL_TABLE_FILE;
     int table_path_set = 0;
     TokenList token_list;
@@ -918,11 +950,13 @@ int main(int argc, char **argv) {
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--trace") == 0 || strcmp(argv[i], "-t") == 0) {
             trace = 1;
+        } else if (strcmp(argv[i], "--no-prompt") == 0) {
+            prompt_on_error = 0;
         } else if (!table_path_set) {
             table_path = argv[i];
             table_path_set = 1;
         } else {
-            fprintf(stderr, "Usage: %s [symbol-table-file] [--trace]\n", argv[0]);
+            fprintf(stderr, "Usage: %s [symbol-table-file] [--trace] [--no-prompt]\n", argv[0]);
             return EXIT_FAILURE;
         }
     }
@@ -943,11 +977,13 @@ int main(int argc, char **argv) {
         }
     }
 
-    parser_init(&p, &token_list, trace);
+    parser_init(&p, &token_list, trace, prompt_on_error);
     parse_program(&p);
 
     int had_error = (p.error_count > 0);
-    if (!had_error) {
+    if (p.stop_requested) {
+        fprintf(stderr, "Syntax analysis stopped at the user's request.\n");
+    } else if (!had_error) {
         printf("Syntax analysis completed successfully. Lexer symbol table '%s' is syntactically valid.\n",
                table_path);
     } else {
