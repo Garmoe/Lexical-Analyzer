@@ -1,0 +1,11 @@
+@ Guideline: output a string, variable, and concatenation
+SALITA pangalan = "Maya".
+
+ORDER {
+    RESIBO:ilimbag("Kamusta!").
+    RESIBO:ilimbag(pangalan).
+    RESIBO:ilimbag("Kamusta, " + pangalan).
+}
+LUTO { }
+HAIN { }
+BAYAD { }

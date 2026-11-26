@@ -37,6 +37,7 @@ static void parse_data_stmt(Parser *p);
 static void parse_declaration(Parser *p);
 static void parse_declarator(Parser *p);
 static void parse_assignment(Parser *p);
+static void parse_input_stmt(Parser *p);
 static void parse_method_stmt(Parser *p);
 static void parse_method_call(Parser *p);
 static void parse_ulam_call(Parser *p);
@@ -49,7 +50,13 @@ static void parse_bayad_phase(Parser *p);
 static void parse_block(Parser *p);
 static void parse_statement(Parser *p);
 static void parse_if_stmt(Parser *p);
+static void parse_case_stmt(Parser *p);
+static void parse_case_clause(Parser *p);
+static void parse_default_clause(Parser *p);
 static void parse_loop_stmt(Parser *p);
+static void parse_habang_loop(Parser *p);
+static void parse_repeat_loop(Parser *p);
+static void parse_para_loop(Parser *p);
 static void parse_jump_stmt(Parser *p);
 static void parse_null_stmt(Parser *p);
 static void parse_expr(Parser *p);
@@ -158,8 +165,11 @@ static int is_literal(TokenKind k) {
 
 static int is_statement_start(TokenKind k) {
     return is_type(k) || k == TOKEN_KIND_IDENTIFIER ||
+           k == TOKEN_KIND_KW_BASA ||
            k == TOKEN_KIND_RES_ULAM || k == TOKEN_KIND_RES_RESIBO ||
            k == TOKEN_KIND_KW_KUNG  || k == TOKEN_KIND_KW_ULIT   ||
+           k == TOKEN_KIND_KW_HABANG || k == TOKEN_KIND_KW_PARA  ||
+           k == TOKEN_KIND_KW_PILI  ||
            k == TOKEN_KIND_KW_HINTO || k == TOKEN_KIND_KW_TULOY  ||
            k == TOKEN_KIND_KW_WALA  || k == TOKEN_KIND_RES_MALI  ||
            k == TOKEN_KIND_RES_TAMA;
@@ -281,6 +291,21 @@ static void parse_assignment(Parser *p) {
 /* 3. BUILT-IN METHOD CALLS                                          */
 /* ================================================================= */
 
+/* <input_stmt> -> BASA "(" IDENTIFIER [ "," <expr> ] ")" "." */
+static void parse_input_stmt(Parser *p) {
+    trace_enter(p, "input_stmt");
+    expect(p, TOKEN_KIND_KW_BASA, "Expected 'BASA'.");
+    expect(p, TOKEN_KIND_LPAREN, "Expected '(' after 'BASA'.");
+    expect(p, TOKEN_KIND_IDENTIFIER, "Expected an identifier as the input target.");
+    if (current(p)->kind == TOKEN_KIND_SEPARATOR) {
+        advance(p);
+        parse_expr(p);
+    }
+    expect(p, TOKEN_KIND_RPAREN, "Expected ')' after input arguments.");
+    expect(p, TOKEN_KIND_TERMINATOR, "Expected '.' at end of input statement.");
+    trace_exit(p, "input_stmt");
+}
+
 /* <arg_list> -> <expr> { "," <expr> } */
 static void parse_arg_list(Parser *p) {
     trace_enter(p, "arg_list");
@@ -310,7 +335,9 @@ static void parse_ulam_call(Parser *p) {
     trace_exit(p, "ulam_call");
 }
 
-/* <resibo_call> -> RESIBO ":" <resibo_method> "(" [ <arg_list> ] ")" */
+/* <resibo_call> -> RESIBO ":" <resibo_method> "(" [ <arg_list> ] ")"
+ * <output_stmt> -> RESIBO ":" ilimbag "(" [ <arg_list> ] ")" "."
+ */
 static void parse_resibo_call(Parser *p) {
     trace_enter(p, "resibo_call");
     expect(p, TOKEN_KIND_RES_RESIBO, "Expected 'RESIBO'.");
@@ -349,7 +376,7 @@ static void parse_method_stmt(Parser *p) {
     trace_exit(p, "method_stmt");
 }
 
-/* <data_stmt> -> <declaration> | <assignment> | <method_stmt> */
+/* <data_stmt> -> <declaration> | <assignment> | <input_stmt> | <method_stmt> */
 static void parse_data_stmt(Parser *p) {
     trace_enter(p, "data_stmt");
     TokenKind k = current(p)->kind;
@@ -357,6 +384,8 @@ static void parse_data_stmt(Parser *p) {
         parse_declaration(p);
     } else if (k == TOKEN_KIND_IDENTIFIER) {
         parse_assignment(p);
+    } else if (k == TOKEN_KIND_KW_BASA) {
+        parse_input_stmt(p);
     } else if (k == TOKEN_KIND_RES_ULAM || k == TOKEN_KIND_RES_RESIBO) {
         parse_method_stmt(p);
     } else {
@@ -371,6 +400,7 @@ static void parse_data_section(Parser *p) {
     trace_enter(p, "data_section");
     while (is_type(current(p)->kind) ||
            current(p)->kind == TOKEN_KIND_IDENTIFIER ||
+           current(p)->kind == TOKEN_KIND_KW_BASA ||
            current(p)->kind == TOKEN_KIND_RES_ULAM ||
            current(p)->kind == TOKEN_KIND_RES_RESIBO) {
         parse_data_stmt(p);
@@ -399,14 +429,106 @@ static void parse_if_stmt(Parser *p) {
     trace_exit(p, "if_stmt");
 }
 
-/* <loop_stmt> -> ULIT [ <expr> ] <block> */
-static void parse_loop_stmt(Parser *p) {
-    trace_enter(p, "loop_stmt");
+/* <case_stmt> -> PILI "(" <expr> ")" "{"
+ *                <case_clause> { <case_clause> } [ <default_clause> ] "}"
+ *                [ <default_clause> ] "}"
+ */
+static void parse_case_clause(Parser *p) {
+    trace_enter(p, "case_clause");
+    expect(p, TOKEN_KIND_KW_KASO, "Expected 'KASO'.");
+    if (is_literal(current(p)->kind)) {
+        advance(p);
+    } else {
+        syntax_error(p, "Expected a literal after 'KASO'.");
+    }
+    expect(p, TOKEN_KIND_ACCESSOR, "Expected ':' after case value.");
+    parse_block(p);
+    trace_exit(p, "case_clause");
+}
+
+/* <default_clause> -> IBA ":" <block> */
+static void parse_default_clause(Parser *p) {
+    trace_enter(p, "default_clause");
+    expect(p, TOKEN_KIND_KW_IBA, "Expected 'IBA'.");
+    expect(p, TOKEN_KIND_ACCESSOR, "Expected ':' after 'IBA'.");
+    parse_block(p);
+    trace_exit(p, "default_clause");
+}
+
+static void parse_case_stmt(Parser *p) {
+    trace_enter(p, "case_stmt");
+    expect(p, TOKEN_KIND_KW_PILI, "Expected 'PILI'.");
+    expect(p, TOKEN_KIND_LPAREN, "Expected '(' after 'PILI'.");
+    parse_expr(p);
+    expect(p, TOKEN_KIND_RPAREN, "Expected ')' after selector expression.");
+    expect(p, TOKEN_KIND_LBRACE, "Expected '{' before case clauses.");
+    if (current(p)->kind != TOKEN_KIND_KW_KASO) {
+        syntax_error(p, "Expected at least one 'KASO' clause.");
+    }
+    while (current(p)->kind == TOKEN_KIND_KW_KASO) {
+        parse_case_clause(p);
+    }
+    if (current(p)->kind == TOKEN_KIND_KW_IBA) {
+        parse_default_clause(p);
+    }
+    expect(p, TOKEN_KIND_RBRACE, "Expected '}' after case clauses.");
+    trace_exit(p, "case_stmt");
+}
+
+/* <while_loop> -> HABANG "(" <expr> ")" <block> */
+static void parse_habang_loop(Parser *p) {
+    trace_enter(p, "while_loop");
+    expect(p, TOKEN_KIND_KW_HABANG, "Expected 'HABANG'.");
+    expect(p, TOKEN_KIND_LPAREN, "Expected '(' after 'HABANG'.");
+    parse_expr(p);
+    expect(p, TOKEN_KIND_RPAREN, "Expected ')' after loop condition.");
+    parse_block(p);
+    trace_exit(p, "while_loop");
+}
+
+/* <repeat_loop> -> ULIT <block> HABANG "(" <expr> ")" */
+static void parse_repeat_loop(Parser *p) {
+    trace_enter(p, "repeat_loop");
     expect(p, TOKEN_KIND_KW_ULIT, "Expected 'ULIT'.");
-    if (current(p)->kind != TOKEN_KIND_LBRACE) {
+    parse_block(p);
+    expect(p, TOKEN_KIND_KW_HABANG, "Expected 'HABANG' after the 'ULIT' block.");
+    expect(p, TOKEN_KIND_LPAREN, "Expected '(' before the post-test condition.");
+    parse_expr(p);
+    expect(p, TOKEN_KIND_RPAREN, "Expected ')' after loop condition.");
+    trace_exit(p, "repeat_loop");
+}
+
+/* <para_loop> -> PARA IDENTIFIER "=" <expr> HANGGANG <expr>
+ *                [ HAKBANG <expr> ] <block>
+ */
+static void parse_para_loop(Parser *p) {
+    trace_enter(p, "para_loop");
+    expect(p, TOKEN_KIND_KW_PARA, "Expected 'PARA'.");
+    expect(p, TOKEN_KIND_IDENTIFIER, "Expected loop variable after 'PARA'.");
+    expect(p, TOKEN_KIND_ASSIGNMENT, "Expected '=' after loop variable.");
+    parse_expr(p);
+    expect(p, TOKEN_KIND_KW_HANGGANG, "Expected 'HANGGANG' after loop start.");
+    parse_expr(p);
+    if (current(p)->kind == TOKEN_KIND_KW_HAKBANG) {
+        advance(p);
         parse_expr(p);
     }
     parse_block(p);
+    trace_exit(p, "para_loop");
+}
+
+/* <loop_stmt> -> <while_loop> | <repeat_loop> | <para_loop> */
+static void parse_loop_stmt(Parser *p) {
+    trace_enter(p, "loop_stmt");
+    if (current(p)->kind == TOKEN_KIND_KW_HABANG) {
+        parse_habang_loop(p);
+    } else if (current(p)->kind == TOKEN_KIND_KW_ULIT) {
+        parse_repeat_loop(p);
+    } else if (current(p)->kind == TOKEN_KIND_KW_PARA) {
+        parse_para_loop(p);
+    } else {
+        syntax_error(p, "Expected 'HABANG', 'ULIT', or 'PARA' loop.");
+    }
     trace_exit(p, "loop_stmt");
 }
 
@@ -440,8 +562,8 @@ static void parse_null_stmt(Parser *p) {
  * Predictive alternative selection: each branch is selected from the
  * statement's first token (the lookahead), rather than backtracking.
  *
- * <statement> -> <declaration> | <assignment> | <method_stmt> | <if_stmt>
-                | <loop_stmt> | <jump_stmt> | <null_stmt> */
+ * <statement> -> <declaration> | <assignment> | <input_stmt> | <method_stmt> | <if_stmt>
+                | <case_stmt> | <loop_stmt> | <jump_stmt> | <null_stmt> */
 static void parse_statement(Parser *p) {
     trace_enter(p, "statement");
     TokenKind k = current(p)->kind;
@@ -449,11 +571,16 @@ static void parse_statement(Parser *p) {
         parse_declaration(p);
     } else if (k == TOKEN_KIND_IDENTIFIER) {
         parse_assignment(p);
+    } else if (k == TOKEN_KIND_KW_BASA) {
+        parse_input_stmt(p);
     } else if (k == TOKEN_KIND_RES_ULAM || k == TOKEN_KIND_RES_RESIBO) {
         parse_method_stmt(p);
     } else if (k == TOKEN_KIND_KW_KUNG) {
         parse_if_stmt(p);
-    } else if (k == TOKEN_KIND_KW_ULIT) {
+    } else if (k == TOKEN_KIND_KW_PILI) {
+        parse_case_stmt(p);
+    } else if (k == TOKEN_KIND_KW_ULIT || k == TOKEN_KIND_KW_HABANG ||
+               k == TOKEN_KIND_KW_PARA) {
         parse_loop_stmt(p);
     } else if (k == TOKEN_KIND_KW_HINTO || k == TOKEN_KIND_KW_TULOY) {
         parse_jump_stmt(p);

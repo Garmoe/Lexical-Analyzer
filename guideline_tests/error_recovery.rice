@@ -1,0 +1,9 @@
+@ Intentional syntax error on line 3 for checking the parser's diagnostic.
+NUMERO bilang = 1.
+bilang = .
+bilang = 2.
+
+ORDER { }
+LUTO { }
+HAIN { }
+BAYAD { }

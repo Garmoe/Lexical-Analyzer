@@ -17,13 +17,21 @@ typedef enum {
     TOKEN_KIND_ASSIGNMENT,
     TOKEN_KIND_BUO_LITERAL,
     TOKEN_KIND_IDENTIFIER,
+    TOKEN_KIND_KW_BASA,
     TOKEN_KIND_KW_BUO,
+    TOKEN_KIND_KW_HABANG,
+    TOKEN_KIND_KW_HAKBANG,
+    TOKEN_KIND_KW_HANGGANG,
     TOKEN_KIND_KW_HINTO,
+    TOKEN_KIND_KW_IBA,
+    TOKEN_KIND_KW_KASO,
     TOKEN_KIND_KW_KUNDI,
     TOKEN_KIND_KW_KUNDISYON,
     TOKEN_KIND_KW_KUNG,
     TOKEN_KIND_KW_LETRA,
     TOKEN_KIND_KW_NUMERO,
+    TOKEN_KIND_KW_PARA,
+    TOKEN_KIND_KW_PILI,
     TOKEN_KIND_KW_SALITA,
     TOKEN_KIND_KW_TULOY,
     TOKEN_KIND_KW_ULIT,
@@ -224,6 +232,16 @@ enum {
     WORD_ni = 166, WORD_nit = 167, WORD_nito = 168,
     WORD_o = 169, WORD_op = 170, WORD_opo = 171,
     WORD_nga = 172, WORD_ngan = 173, WORD_ngani = 174,
+    WORD_HAB = 175, WORD_HABA = 176, WORD_HABAN = 177, WORD_HABANG = 178,
+    WORD_HAN = 179, WORD_HANG = 180, WORD_HANGG = 181, WORD_HANGGA = 182,
+    WORD_HANGGAN = 183, WORD_HANGGANG = 184,
+    WORD_HAK = 185, WORD_HAKB = 186, WORD_HAKBA = 187,
+    WORD_HAKBAN = 188, WORD_HAKBANG = 189,
+    WORD_P = 190, WORD_PA = 191, WORD_PAR = 192, WORD_PARA = 193,
+    WORD_I = 194, WORD_IB = 195, WORD_IBA = 196,
+    WORD_PI = 197, WORD_PIL = 198, WORD_PILI = 199,
+    WORD_KAS = 200, WORD_KASO = 201,
+    WORD_BAS = 202, WORD_BASA = 203,
     SYMBOL_DOT = 920, SYMBOL_COMMA = 921, SYMBOL_COLON = 922,
     SYMBOL_LEFT_PAREN = 923, SYMBOL_RIGHT_PAREN = 924,
     SYMBOL_LEFT_BRACE = 925, SYMBOL_RIGHT_BRACE = 926,
@@ -240,12 +258,20 @@ enum {
 static const AcceptingState accepting_states[] = {
     {WORD_LETRA, TOKEN_KIND_KW_LETRA, "KEYWORD", 0},
     {WORD_SALITA, TOKEN_KIND_KW_SALITA, "KEYWORD", 0},
+    {WORD_BASA, TOKEN_KIND_KW_BASA, "KEYWORD", 0},
     {WORD_BUO, TOKEN_KIND_KW_BUO, "KEYWORD", 0},
     {WORD_NUMERO, TOKEN_KIND_KW_NUMERO, "KEYWORD", 0},
     {WORD_KUNDISYON, TOKEN_KIND_KW_KUNDISYON, "KEYWORD", 0},
     {WORD_KUNG, TOKEN_KIND_KW_KUNG, "KEYWORD", 0},
+    {WORD_HABANG, TOKEN_KIND_KW_HABANG, "KEYWORD", 0},
+    {WORD_HAKBANG, TOKEN_KIND_KW_HAKBANG, "KEYWORD", 0},
+    {WORD_HANGGANG, TOKEN_KIND_KW_HANGGANG, "KEYWORD", 0},
+    {WORD_IBA, TOKEN_KIND_KW_IBA, "KEYWORD", 0},
+    {WORD_KASO, TOKEN_KIND_KW_KASO, "KEYWORD", 0},
     {WORD_KUNDI, TOKEN_KIND_KW_KUNDI, "KEYWORD", 0},
     {WORD_ULIT, TOKEN_KIND_KW_ULIT, "KEYWORD", 0},
+    {WORD_PARA, TOKEN_KIND_KW_PARA, "KEYWORD", 0},
+    {WORD_PILI, TOKEN_KIND_KW_PILI, "KEYWORD", 0},
     {WORD_HINTO, TOKEN_KIND_KW_HINTO, "KEYWORD", 0},
     {WORD_TULOY, TOKEN_KIND_KW_TULOY, "KEYWORD", 0},
     {WORD_WALA, TOKEN_KIND_KW_WALA, "KEYWORD", 0},
@@ -592,8 +618,16 @@ static int dfa_step_word(int state, int character) {
     case WORD_KA:
         switch (character) {
         case 'T': return WORD_KAT;
+        case 'S': return WORD_KAS;
         default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
         }
+    case WORD_KAS:
+        switch (character) {
+        case 'O': return WORD_KASO;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_KASO:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
     case WORD_KAT:
         switch (character) {
         case 'U': return WORD_KATU;
@@ -989,6 +1023,9 @@ static int dfa_step_word(int state, int character) {
     case WORD_HA:
         switch (character) {
         case 'I': return WORD_HAI;
+        case 'B': return WORD_HAB;
+        case 'N': return WORD_HAN;
+        case 'K': return WORD_HAK;
         default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
         }
     case WORD_HAI:
@@ -998,11 +1035,85 @@ static int dfa_step_word(int state, int character) {
         }
     case WORD_HAIN:
         return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+    case WORD_HAB:
+        switch (character) {
+        case 'A': return WORD_HABA;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HABA:
+        switch (character) {
+        case 'N': return WORD_HABAN;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HABAN:
+        switch (character) {
+        case 'G': return WORD_HABANG;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HABANG:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+    case WORD_HAN:
+        switch (character) {
+        case 'G': return WORD_HANG;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HANG:
+        switch (character) {
+        case 'G': return WORD_HANGG;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HANGG:
+        switch (character) {
+        case 'A': return WORD_HANGGA;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HANGGA:
+        switch (character) {
+        case 'N': return WORD_HANGGAN;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HANGGAN:
+        switch (character) {
+        case 'G': return WORD_HANGGANG;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HANGGANG:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+    case WORD_HAK:
+        switch (character) {
+        case 'B': return WORD_HAKB;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HAKB:
+        switch (character) {
+        case 'A': return WORD_HAKBA;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HAKBA:
+        switch (character) {
+        case 'N': return WORD_HAKBAN;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HAKBAN:
+        switch (character) {
+        case 'G': return WORD_HAKBANG;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_HAKBANG:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
     case WORD_BA:
         switch (character) {
         case 'Y': return WORD_BAY;
+        case 'S': return WORD_BAS;
         default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
         }
+    case WORD_BAS:
+        switch (character) {
+        case 'A': return WORD_BASA;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_BASA:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
     case WORD_BAY:
         switch (character) {
         case 'A': return WORD_BAYA;
@@ -1014,6 +1125,48 @@ static int dfa_step_word(int state, int character) {
         default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
         }
     case WORD_BAYAD:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+    case WORD_P:
+        switch (character) {
+        case 'A': return WORD_PA;
+        case 'I': return WORD_PI;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_PA:
+        switch (character) {
+        case 'R': return WORD_PAR;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_PAR:
+        switch (character) {
+        case 'A': return WORD_PARA;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_PARA:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+    case WORD_PI:
+        switch (character) {
+        case 'L': return WORD_PIL;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_PIL:
+        switch (character) {
+        case 'I': return WORD_PILI;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_PILI:
+        return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+    case WORD_I:
+        switch (character) {
+        case 'B': return WORD_IB;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_IB:
+        switch (character) {
+        case 'A': return WORD_IBA;
+        default: return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
+        }
+    case WORD_IBA:
         return is_identifier_part(character) ? STATE_IDENTIFIER : -1;
     case WORD_p:
         switch (character) {
@@ -1143,7 +1296,7 @@ static int dfa_step_symbol(int state, int character) {
 }
 
 int dfa_step(int state, int character) {
-    if (state >= WORD_L && state <= WORD_ngani) {
+    if (state >= WORD_L && state <= WORD_BASA) {
         return dfa_step_word(state, character);
     }
     if (state >= SYMBOL_DOT && state <= SYMBOL_PIPE_PIPE) {
@@ -1162,6 +1315,8 @@ int dfa_step(int state, int character) {
         case 'H': return WORD_H;
         case 'T': return WORD_T;
         case 'W': return WORD_W;
+        case 'P': return WORD_P;
+        case 'I': return WORD_I;
         case 'M': return WORD_M;
         case 'i': return WORD_i;
         case 'm': return WORD_m;
@@ -1235,13 +1390,21 @@ const char *dfa_token_kind_name(TokenKind kind) {
     case TOKEN_KIND_ASSIGNMENT: return "TOKEN_ASSIGNMENT";
     case TOKEN_KIND_BUO_LITERAL: return "TOKEN_BUO_LITERAL";
     case TOKEN_KIND_IDENTIFIER: return "TOKEN_IDENTIFIER";
+    case TOKEN_KIND_KW_BASA: return "TOKEN_KW_BASA";
     case TOKEN_KIND_KW_BUO: return "TOKEN_KW_BUO";
+    case TOKEN_KIND_KW_HABANG: return "TOKEN_KW_HABANG";
+    case TOKEN_KIND_KW_HAKBANG: return "TOKEN_KW_HAKBANG";
+    case TOKEN_KIND_KW_HANGGANG: return "TOKEN_KW_HANGGANG";
     case TOKEN_KIND_KW_HINTO: return "TOKEN_KW_HINTO";
+    case TOKEN_KIND_KW_IBA: return "TOKEN_KW_IBA";
+    case TOKEN_KIND_KW_KASO: return "TOKEN_KW_KASO";
     case TOKEN_KIND_KW_KUNDI: return "TOKEN_KW_KUNDI";
     case TOKEN_KIND_KW_KUNDISYON: return "TOKEN_KW_KUNDISYON";
     case TOKEN_KIND_KW_KUNG: return "TOKEN_KW_KUNG";
     case TOKEN_KIND_KW_LETRA: return "TOKEN_KW_LETRA";
     case TOKEN_KIND_KW_NUMERO: return "TOKEN_KW_NUMERO";
+    case TOKEN_KIND_KW_PARA: return "TOKEN_KW_PARA";
+    case TOKEN_KIND_KW_PILI: return "TOKEN_KW_PILI";
     case TOKEN_KIND_KW_SALITA: return "TOKEN_KW_SALITA";
     case TOKEN_KIND_KW_TULOY: return "TOKEN_KW_TULOY";
     case TOKEN_KIND_KW_ULIT: return "TOKEN_KW_ULIT";

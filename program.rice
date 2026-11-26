@@ -10,6 +10,7 @@ LETRA station = "A".
 SALITA customer = "Maya".
 BUO sukli_barya = 0.
 KUNDISYON may_sapat_na_stock = TAMA.
+BASA(customer, "Pangalan ng customer: ").
 
 @ Take the customer's order and check the available stock.
 ORDER po na lang {
@@ -66,13 +67,38 @@ BAYAD lang {
 
 @ Close the register after all orders are complete.
 NUMERO natitirang_order = bilang_order.
-ULIT (natitirang_order > 0) {
+HABANG (natitirang_order > 0) {
     natitirang_order = natitirang_order - 1.
 
     KUNG natitirang_order > 0 {
         TULOY.
     } KUNDI {
         HINTO.
+    }
+}
+
+ULIT {
+    RESIBO:ilimbag().
+} HABANG (natitirang_order > 0)
+
+PARA numero_iterasyon = 1 HANGGANG 3 HAKBANG 1 {
+    RESIBO:ilimbag().
+}
+
+PARA segundo_iterasyon = 1 HANGGANG 2 {
+    RESIBO:ilimbag().
+}
+
+SALITA ulam_pili = "Adobo".
+PILI (ulam_pili) {
+    KASO "Adobo": {
+        RESIBO:ilimbag("Napili: " + ulam_pili).
+    }
+    KASO "Sinigang": {
+        RESIBO:ilimbag("Napili: " + ulam_pili).
+    }
+    IBA: {
+        RESIBO:ilimbag("Walang katugmang ulam.").
     }
 }
 

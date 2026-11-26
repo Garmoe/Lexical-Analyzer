@@ -1,0 +1,8 @@
+@ Guideline: variable declarations
+NUMERO bilang = 1, kabuuan = 0.
+SALITA pangalan = "Maya".
+
+ORDER { }
+LUTO { }
+HAIN { }
+BAYAD { }

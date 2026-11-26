@@ -63,7 +63,7 @@ main() assembles "Symbol Table"
 | File                                                           | Role                                                                                                                  |
 | :------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
 | [`lexer.c`](./lexer.c)                                         | Self-contained C implementation: token definitions, DFA, input validation, scanning, report generation, and `main()`. |
-| [`program.rice`](./program.rice)                               | Example source used for a normal lexer run.                                                                           |
+| [`program.rice`](./program.rice)                               | Example source demonstrating the loop forms and `PILI`/`KASO`/`IBA` selection.                                        |
 | [`program_error_handling.rice`](./program_error_handling.rice) | Demonstrates lexical diagnostics, including invalid input.                                                            |
 | [`program_invalid.rice`](./program_invalid.rice)               | Demonstrates invalid tokens and symbol transitions.                                                                   |
 | `Symbol Table`                                                 | Generated token, trace, and parser-stream report.                                                                     |
@@ -156,7 +156,7 @@ exiting with failure.
 | `STATE_STRING_END` | `907` | Accepting state for strings.            |
 | `STATE_CHAR_END`   | `908` | Accepting state for character literals. |
 
-Word states range from `WORD_L` (`1`) through `WORD_ngani` (`174`).
+Word states range from `WORD_L` (`1`) through `WORD_BASA` (`203`).
 Symbol and operator states range from `SYMBOL_DOT` (`920`) through
 `SYMBOL_PIPE_PIPE` (`945`). The `accepting_states` table maps accepting
 states to token kinds and classifications.
@@ -165,7 +165,7 @@ states to token kinds and classifications.
 
 | Category                    | Lexemes                                                                                                                                                                                           |
 | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Keywords (11)               | `LETRA`, `SALITA`, `BUO`, `NUMERO`, `KUNDISYON`, `KUNG`, `KUNDI`, `ULIT`, `HINTO`, `TULOY`, `WALA`                                                                                                |
+| Keywords (19)               | `LETRA`, `SALITA`, `BUO`, `BASA`, `NUMERO`, `KUNDISYON`, `KUNG`, `KUNDI`, `ULIT`, `HABANG`, `HANGGANG`, `HAKBANG`, `PARA`, `PILI`, `KASO`, `IBA`, `HINTO`, `TULOY`, `WALA`                   |
 | Other reserved words (20)   | `TAMA`, `MALI`, `KATUMBAS`, `ULAM`, `RESIBO`, `ORDER`, `LUTO`, `HAIN`, `BAYAD`, `ilagay`, `meron`, `kumuha`, `dagdag`, `bawas`, `kalkula`, `diskwento`, `bayaran`, `ilimbag`, `linisin`, `hatian` |
 | Noise words (11)            | `po`, `na`, `lang`, `at`, `nang`, `ng`, `ang`, `ay`, `nito`, `opo`, `ngani`                                                                                                                       |
 | Operators (17)              | `+`, `-`, `*`, `/`, `%`, `^`, `\`, `=`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `!`, `&&`, `||`                                                                                                         |

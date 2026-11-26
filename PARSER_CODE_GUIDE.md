@@ -129,20 +129,26 @@ syntactic tokens.
 ### 5.3 Declarations, assignments, and method calls
 
 ```ebnf
-<data_stmt>     ::= <declaration> | <assignment> | <method_stmt>
+<data_stmt>     ::= <declaration> | <assignment> | <input_stmt> | <method_stmt>
 <type>          ::= SALITA | NUMERO | BUO | LETRA | KUNDISYON
 <declaration>   ::= <type> <declarator> { "," <declarator> } "."
 <declarator>    ::= IDENTIFIER [ "=" <expr> ]
 <assignment>    ::= IDENTIFIER "=" <expr> "."
+<input_stmt>    ::= BASA "(" IDENTIFIER [ "," <expr> ] ")" "."
 <method_stmt>   ::= <method_call> "."
 <method_call>   ::= <ulam_call> | <resibo_call>
 <ulam_call>     ::= ULAM ":" <ulam_method> "(" [ <arg_list> ] ")"
 <resibo_call>   ::= RESIBO ":" <resibo_method> "(" [ <arg_list> ] ")"
+<output_stmt>   ::= RESIBO ":" ilimbag "(" [ <arg_list> ] ")" "."
 <ulam_method>   ::= ilagay | meron | kumuha | bawas
 <resibo_method> ::= dagdag | bawas | kalkula | diskwento | bayaran
                   | ilimbag | linisin | hatian
 <arg_list>      ::= <expr> { "," <expr> }
 ```
+
+`BASA` reads into an identifier and accepts an optional prompt expression.
+`RESIBO:ilimbag(...)` is the output form; both are syntax only and do not
+perform runtime input or output in the parser.
 
 The method names accepted by the current parser are:
 
@@ -154,17 +160,30 @@ The method names accepted by the current parser are:
 ### 5.4 Control flow
 
 ```ebnf
-<statement>     ::= <declaration> | <assignment> | <method_stmt> | <if_stmt>
-                  | <loop_stmt> | <jump_stmt> | <null_stmt>
+<statement>     ::= <declaration> | <assignment> | <input_stmt> | <method_stmt> | <if_stmt>
+                  | <case_stmt> | <loop_stmt> | <jump_stmt> | <null_stmt>
 <if_stmt>       ::= KUNG <expr> <block> [ KUNDI ( <if_stmt> | <block> ) ]
-<loop_stmt>     ::= ULIT [ <expr> ] <block>
+<case_stmt>     ::= PILI "(" <expr> ")" "{" <case_clause>
+                    { <case_clause> } [ <default_clause> ] "}"
+<case_clause>   ::= KASO <literal> ":" <block>
+<default_clause> ::= IBA ":" <block>
+<loop_stmt>     ::= <while_loop> | <repeat_loop> | <para_loop>
+<while_loop>    ::= HABANG "(" <expr> ")" <block>
+<repeat_loop>   ::= ULIT <block> HABANG "(" <expr> ")"
+<para_loop>     ::= PARA IDENTIFIER "=" <expr> HANGGANG <expr>
+                    [ HAKBANG <expr> ] <block>
 <jump_stmt>     ::= ( HINTO | TULOY ) "."
 <null_stmt>     ::= ( WALA | MALI | TAMA ) "."
 ```
 
-The `ULIT` production describes the loop syntax currently implemented in
-`parser.c`. Proposed `PARA`, post-test, and other loop forms are not
-implemented.
+`HABANG` tests its condition before entering the block. `ULIT` runs its block
+before testing the condition. `PARA` introduces a loop variable and a range;
+`HAKBANG` is optional in the syntax. The parser recognizes these forms but
+does not execute loops or enforce range and step semantics.
+
+`PILI` selects a value, `KASO` introduces a literal case value and block, and
+the optional `IBA` default block must appear last. Case matching and
+fall-through behavior are not executed or semantically checked by the parser.
 
 ### 5.5 Expressions
 

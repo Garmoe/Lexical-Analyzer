@@ -93,6 +93,10 @@ The parser reads the machine-readable token stream embedded in the generated
 
     .\parser.exe ".\Symbol Table" --trace
 
+The sample program demonstrates `BASA(target[, prompt])` input,
+`RESIBO:ilimbag(...)` output, the `HABANG`, `ULIT ... HABANG`, and `PARA`
+loop forms, and `PILI`/`KASO`/`IBA` case selection.
+
 See PARSER_CODE_GUIDE.md for the parser's grammar, token-stream format, and
 current limitations.
 
@@ -162,25 +166,33 @@ LEXEME AND TOKEN TABLES
 -----------------------
 
 The counts below match the transitions and accepting states in lexer.c:
-11 keywords, 31 reserved words, 11 noise words, 17 operation symbols, and
-4 delimiters/brackets.
+19 keywords, 39 reserved words (including the keywords), 11 noise words,
+17 operation symbols, and 4 delimiters/brackets.
 
-KEYWORDS (11)
+KEYWORDS (19)
 Lexeme       Token
 ------------ ----------------------
 LETRA        TOKEN_KW_LETRA
 SALITA       TOKEN_KW_SALITA
 BUO          TOKEN_KW_BUO
+BASA         TOKEN_KW_BASA
 NUMERO       TOKEN_KW_NUMERO
 KUNDISYON    TOKEN_KW_KUNDISYON
 KUNG         TOKEN_KW_KUNG
 KUNDI        TOKEN_KW_KUNDI
+PILI         TOKEN_KW_PILI
+KASO         TOKEN_KW_KASO
+IBA          TOKEN_KW_IBA
+HABANG       TOKEN_KW_HABANG
+HANGGANG     TOKEN_KW_HANGGANG
+HAKBANG      TOKEN_KW_HAKBANG
+PARA         TOKEN_KW_PARA
 ULIT         TOKEN_KW_ULIT
 HINTO        TOKEN_KW_HINTO
 TULOY        TOKEN_KW_TULOY
 WALA         TOKEN_KW_WALA
 
-RESERVED WORDS (11 KEYWORDS + 20 = 31)
+RESERVED WORDS (19 KEYWORDS + 20 = 39)
 Lexeme       Token
 ------------ ----------------------
 TAMA         TOKEN_RES_TAMA
