@@ -2091,24 +2091,10 @@ int main(int argc, char **argv) {
 
     if (!valid_source_extension(argv[1])) {
     fprintf(stderr, "%s\n", EXTENSION_ERROR_MESSAGE);
-    symbol_table = fopen(SYMBOL_TABLE_FILE, "w");
-    if (symbol_table != NULL) {
-        fputs(EXTENSION_ERROR_MESSAGE, symbol_table);
-        fputc('\n', symbol_table);
-        fclose(symbol_table);
-    }
     return EXIT_FAILURE;
     }
 
     if (!lexer_read_source(argv[1], &source, &source_length)) {
-        symbol_table = fopen(SYMBOL_TABLE_FILE, "w");
-        if (symbol_table != NULL) {
-            // Remove the table headers and dfa_write_symbol, 
-            // and write the raw error message directly like the extension check:
-            fputs(read_error_message, symbol_table);
-            fputc('\n', symbol_table);
-            fclose(symbol_table);
-        }
         return EXIT_FAILURE;
     }
 
