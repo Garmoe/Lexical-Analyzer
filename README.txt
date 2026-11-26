@@ -81,6 +81,18 @@ To run the invalid-token demonstration:
 
     .\lexer.exe .\program_invalid.rice
 
+To build and run the Recursive-Descent parser, first generate the lexer output,
+then compile the parser and point it at that output:
+
+    .\lexer.exe .\program.rice
+    gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
+    .\parser.exe
+
+The parser reads the machine-readable token stream embedded in the generated
+"Symbol Table" report. To use a different report or enable parser tracing:
+
+    .\parser.exe ".\Symbol Table" --trace
+
 On macOS, compile with Clang from Terminal in this folder:
 
     clang -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer
@@ -96,6 +108,12 @@ Run the error-handling example:
 Run the invalid-token demonstration:
 
     ./lexer ./program_invalid.rice
+
+To build and run the Recursive-Descent parser:
+
+    ./lexer ./program.rice
+    clang -std=c11 -Wall -Wextra -pedantic parser.c -o parser
+    ./parser
 
 The input file must have the .rice extension and contain supported
 printable ASCII text. The lexer creates or replaces a file named
@@ -130,6 +148,11 @@ INVALID rows. Below the table, the output includes each scanned character,
 the DFA state transitions, and ACCEPT or REJECT records. ACCEPT records show
 the final state, token, and category, making it visible why a word is
 recognized as a keyword, reserved word, or identifier.
+
+At the end of the report, the lexer writes a machine-readable token stream
+between PARSER_TOKEN_STREAM_BEGIN and PARSER_TOKEN_STREAM_END. Each record
+contains the token name, source line, source column, and hexadecimal lexeme.
+The parser reads this section; it does not rescan the .rice source file.
 
 
 LEXEME AND TOKEN TABLES

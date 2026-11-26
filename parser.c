@@ -27,7 +27,10 @@ typedef struct {
     int trace;
 } Parser;
 
-/* Forward declarations for recursive descent functions */
+/*
+ * Recursive-descent structure: each parse_* routine implements a grammar
+ * nonterminal; the routine calls mirror the grammar's production structure.
+ */
 static void parse_program(Parser *p);
 static void parse_data_section(Parser *p);
 static void parse_data_stmt(Parser *p);
@@ -61,8 +64,9 @@ static void parse_power(Parser *p);
 static void parse_primary(Parser *p);
 
 /* ================================================================= */
-/* TOKEN STREAM NAVIGATION (Sebesta §4.1)                            */
-/* Automatically filters out non-syntactic tokens (Comments & Noise) */
+/* SINGLE-TOKEN LOOKAHEAD IN RECURSIVE-DESCENT PARSING                */
+/* current() observes the lookahead; advance() consumes a terminal.  */
+/* Comments and noise words are excluded from syntactic lookahead.   */
 /* ================================================================= */
 
 static const Token *current(Parser *p) {
@@ -106,7 +110,7 @@ static void trace_exit(Parser *p, const char *nonterminal) {
 }
 
 /* ================================================================= */
-/* ERROR DETECTION & PANIC-MODE RECOVERY (Sebesta §4.4)              */
+/* ERROR DETECTION & PANIC-MODE RECOVERY                             */
 /* ================================================================= */
 
 static void syntax_error(Parser *p, const char *msg) {
@@ -119,6 +123,7 @@ static void syntax_error(Parser *p, const char *msg) {
 }
 
 static void expect(Parser *p, TokenKind expected, const char *err_msg) {
+    /* Match a terminal when it is the current lookahead. */
     if (current(p)->kind == expected) {
         advance(p);
     } else {
@@ -163,6 +168,7 @@ static int is_statement_start(TokenKind k) {
 static void synchronize(Parser *p) {
     p->panic_mode = 0;
     while (current(p)->kind != TOKEN_KIND_EOF) {
+        /* Skip to likely statement/phase boundaries (synchronizing tokens). */
         if (current(p)->kind == TOKEN_KIND_TERMINATOR) {
             advance(p);
             return;
@@ -182,7 +188,7 @@ static void synchronize(Parser *p) {
 }
 
 /* ================================================================= */
-/* 1. PROGRAM STRUCTURE                                              */
+/* 1. PROGRAM STRUCTURE: grammar productions become parsing routines */
 /* ================================================================= */
 
 /* <block> -> "{" { <statement> } "}" (Sebesta Chapter 4 while loop) */
@@ -373,7 +379,7 @@ static void parse_data_section(Parser *p) {
 }
 
 /* ================================================================= */
-/* 4. CONTROL FLOW                                                   */
+/* 4. CONTROL FLOW: choose alternatives using the current lookahead  */
 /* ================================================================= */
 
 /* <if_stmt> -> KUNG <expr> <block> [ KUNDI ( <if_stmt> | <block> ) ] */
@@ -430,7 +436,11 @@ static void parse_null_stmt(Parser *p) {
     trace_exit(p, "null_stmt");
 }
 
-/* <statement> -> <declaration> | <assignment> | <method_stmt> | <if_stmt>
+/*
+ * Predictive alternative selection: each branch is selected from the
+ * statement's first token (the lookahead), rather than backtracking.
+ *
+ * <statement> -> <declaration> | <assignment> | <method_stmt> | <if_stmt>
                 | <loop_stmt> | <jump_stmt> | <null_stmt> */
 static void parse_statement(Parser *p) {
     trace_enter(p, "statement");
@@ -457,7 +467,11 @@ static void parse_statement(Parser *p) {
 }
 
 /* ================================================================= */
-/* 5. EXPRESSIONS (Sebesta §4.4 Precedence Stratification)           */
+/*
+ * 5. EXPRESSIONS: precedence stratification
+ * Each function handles one precedence level; calls descend from the
+ * loosest-binding level (OR) to the tightest (primary).
+ */
 /* ================================================================= */
 
 /* <primary> -> <literal> | IDENTIFIER | <method_call> | "(" <expr> ")" */
@@ -478,7 +492,9 @@ static void parse_primary(Parser *p) {
     trace_exit(p, "primary");
 }
 
-/* <power> -> <primary> [ "^" <power> ] (Right-associative) */
+/* Right recursion gives exponentiation right associativity:
+ * <power> -> <primary> [ "^" <power> ]
+ */
 static void parse_power(Parser *p) {
     trace_enter(p, "power");
     parse_primary(p);
@@ -502,7 +518,11 @@ static void parse_unary(Parser *p) {
     trace_exit(p, "unary");
 }
 
-/* <term> -> <unary> { ( "*" | "/" | "%" | "\" ) <unary> } */
+/*
+ * Repetition loops encode left-associative operator chains without
+ * left-recursive grammar rules:
+ * <term> -> <unary> { ( "*" | "/" | "%" | "\" ) <unary> }
+ */
 static void parse_term(Parser *p) {
     trace_enter(p, "term");
     parse_unary(p);
@@ -516,7 +536,7 @@ static void parse_term(Parser *p) {
     trace_exit(p, "term");
 }
 
-/* <additive> -> <term> { ( "+" | "-" ) <term> } */
+/* <additive> -> <term> { ( "+" | "-" ) <term> } (left-associative) */
 static void parse_additive(Parser *p) {
     trace_enter(p, "additive");
     parse_term(p);
@@ -528,7 +548,9 @@ static void parse_additive(Parser *p) {
     trace_exit(p, "additive");
 }
 
-/* <relational> -> <additive> { ( "<" | ">" | "<=" | ">=" ) <additive> } */
+/* <relational> -> <additive> { ( "<" | ">" | "<=" | ">=" ) <additive> }
+ * The loop accepts repeated comparisons; semantic policy is not checked here.
+ */
 static void parse_relational(Parser *p) {
     trace_enter(p, "relational");
     parse_additive(p);
@@ -583,7 +605,7 @@ static void parse_expr(Parser *p) {
 }
 
 /* ================================================================= */
-/* 6. ENTRY POINT                                                    */
+/* 6. ENTRY POINT: start production and complete-input check          */
 /* ================================================================= */
 
 /* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> [ { <statement> } ] */
@@ -613,56 +635,194 @@ static void parser_init(Parser *p, const TokenList *list, int trace) {
     p->trace = trace;
 }
 
-int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "Usage: %s <source.rice> [--trace]\n", argv[0]);
-        return EXIT_FAILURE;
+static int token_kind_from_name(const char *name, TokenKind *kind) {
+    TokenKind candidate;
+    for (candidate = TOKEN_KIND_ACCESSOR; candidate <= TOKEN_KIND_EOF; ++candidate) {
+        if (strcmp(name, dfa_token_kind_name(candidate)) == 0) {
+            *kind = candidate;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int parse_size_field(const char *text, size_t *value) {
+    char *end;
+    unsigned long long parsed;
+    const char *digit;
+
+    if (text == NULL || *text == '\0') return 0;
+    for (digit = text; *digit != '\0'; ++digit) {
+        if (*digit < '0' || *digit > '9') return 0;
+    }
+    errno = 0;
+    parsed = strtoull(text, &end, 10);
+    if (errno != 0 || *end != '\0' || parsed > (unsigned long long)(size_t)-1) {
+        return 0;
+    }
+    *value = (size_t)parsed;
+    return 1;
+}
+
+static int hex_value(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+static int load_token_stream(const char *path, TokenList *list) {
+    FILE *input = fopen(path, "r");
+    char line[1024];
+    int found_begin = 0;
+    int found_end = 0;
+
+    if (input == NULL) {
+        fprintf(stderr, "Cannot open lexer symbol table '%s': %s\n", path, strerror(errno));
+        return 0;
     }
 
+    while (fgets(line, sizeof line, input) != NULL) {
+        size_t length = strlen(line);
+        char *kind_field;
+        char *line_field;
+        char *column_field;
+        char *hex_lexeme;
+        char *separator;
+        size_t token_line;
+        size_t token_column;
+        size_t hex_length;
+        size_t i;
+        char lexeme[sizeof list->items[0].lexeme];
+        TokenKind kind;
+
+        while (length > 0 && (line[length - 1] == '\n' || line[length - 1] == '\r')) {
+            line[--length] = '\0';
+        }
+        if (!found_begin) {
+            if (strcmp(line, "PARSER_TOKEN_STREAM_BEGIN") == 0) {
+                found_begin = 1;
+            }
+            continue;
+        }
+        if (strcmp(line, "PARSER_TOKEN_STREAM_END") == 0) {
+            found_end = 1;
+            break;
+        }
+
+        kind_field = line;
+        separator = strchr(kind_field, '|');
+        if (separator == NULL) goto malformed_record;
+        *separator = '\0';
+        line_field = separator + 1;
+
+        separator = strchr(line_field, '|');
+        if (separator == NULL) goto malformed_record;
+        *separator = '\0';
+        column_field = separator + 1;
+
+        separator = strchr(column_field, '|');
+        if (separator == NULL) goto malformed_record;
+        *separator = '\0';
+        hex_lexeme = separator + 1;
+
+        if (!token_kind_from_name(kind_field, &kind) ||
+            !parse_size_field(line_field, &token_line) ||
+            !parse_size_field(column_field, &token_column)) {
+            goto malformed_record;
+        }
+        hex_length = strlen(hex_lexeme);
+        if ((hex_length % 2) != 0 || hex_length / 2 >= sizeof lexeme) {
+            goto malformed_record;
+        }
+        for (i = 0; i < hex_length; i += 2) {
+            int high = hex_value(hex_lexeme[i]);
+            int low = hex_value(hex_lexeme[i + 1]);
+            if (high < 0 || low < 0) goto malformed_record;
+            lexeme[i / 2] = (char)((high << 4) | low);
+        }
+        lexeme[hex_length / 2] = '\0';
+
+        {
+            size_t previous_count = list->count;
+            token_list_append(list, kind, lexeme, token_line, token_column);
+            if (list->count == previous_count) {
+                fprintf(stderr, "Out of memory loading token stream from '%s'.\n", path);
+                fclose(input);
+                return 0;
+            }
+        }
+        continue;
+
+malformed_record:
+        fprintf(stderr, "Malformed parser token record in '%s'.\n", path);
+        fclose(input);
+        return 0;
+    }
+
+    if (ferror(input)) {
+        fprintf(stderr, "Error reading lexer symbol table '%s'.\n", path);
+        fclose(input);
+        return 0;
+    }
+    if (fclose(input) != 0) {
+        fprintf(stderr, "Error closing lexer symbol table '%s'.\n", path);
+        return 0;
+    }
+    if (!found_begin || !found_end || list->count == 0 ||
+        list->items[list->count - 1].kind != TOKEN_KIND_EOF) {
+        fprintf(stderr,
+                "Lexer symbol table '%s' has no complete parser token stream. "
+                "Run the lexer again to regenerate it.\n", path);
+        return 0;
+    }
+    return 1;
+}
+
+int main(int argc, char **argv) {
     int trace = 0;
-    const char *filepath = NULL;
-    for (int i = 1; i < argc; i++) {
+    const char *table_path = SYMBOL_TABLE_FILE;
+    int table_path_set = 0;
+    TokenList token_list;
+    Parser p;
+    int i;
+    size_t token_index;
+
+    for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--trace") == 0 || strcmp(argv[i], "-t") == 0) {
             trace = 1;
-        } else if (filepath == NULL) {
-            filepath = argv[i];
+        } else if (!table_path_set) {
+            table_path = argv[i];
+            table_path_set = 1;
+        } else {
+            fprintf(stderr, "Usage: %s [symbol-table-file] [--trace]\n", argv[0]);
+            return EXIT_FAILURE;
         }
     }
 
-    if (filepath == NULL || !valid_source_extension(filepath)) {
-        fprintf(stderr, "%s\n", EXTENSION_ERROR_MESSAGE);
-        return EXIT_FAILURE;
-    }
-
-    char *source = NULL;
-    size_t length = 0;
-    if (!lexer_read_source(filepath, &source, &length)) {
-        fprintf(stderr, "Error reading source file '%s'.\n", filepath);
-        return EXIT_FAILURE;
-    }
-
-    TokenList token_list;
     token_list_init(&token_list);
-    g_token_collector = &token_list;
-
-    /* Scan tokens using existing lexer DFA */
-    int lex_errors = lexer_scan(source, length, NULL, NULL);
-    g_token_collector = NULL;
-    free(source);
-
-    if (lex_errors > 0) {
-        fprintf(stderr, "Lexical analysis failed with %d error(s). Halting parser.\n", lex_errors);
+    if (!load_token_stream(table_path, &token_list)) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
 
-    Parser p;
+    for (token_index = 0; token_index < token_list.count; ++token_index) {
+        const Token *token = &token_list.items[token_index];
+        if (token->kind == TOKEN_KIND_INVALID) {
+            fprintf(stderr, "Cannot parse lexer output: lexical error at line %zu, column %zu: %s\n",
+                    token->line, token->column, token->lexeme);
+            token_list_free(&token_list);
+            return EXIT_FAILURE;
+        }
+    }
+
     parser_init(&p, &token_list, trace);
     parse_program(&p);
 
     int had_error = (p.error_count > 0);
     if (!had_error) {
-        printf("Syntax analysis completed successfully. Program '%s' is syntactically valid.\n", filepath);
+        printf("Syntax analysis completed successfully. Lexer symbol table '%s' is syntactically valid.\n",
+               table_path);
     } else {
         fprintf(stderr, "Syntax analysis completed with %d error(s).\n", p.error_count);
     }

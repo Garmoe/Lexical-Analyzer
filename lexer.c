@@ -142,6 +142,9 @@ static int is_identifier_part(int character) {
 
 int dfa_is_whitespace(int character);
 
+static TokenList *g_token_collector = NULL;
+static void emit_token_record(TokenKind kind, const char *lexeme, size_t line, size_t column);
+
 int dfa_char_class(int c) {
     if (isalpha((unsigned char)c)) return CLASS_ALPHA;
     if (isdigit((unsigned char)c)) return CLASS_DIGIT;
@@ -1318,8 +1321,6 @@ void dfa_write_symbol_span(FILE *out, const char *type, const char *lexeme, size
     fputc('\n', out);
 }
 
-static TokenList *g_token_collector = NULL;
-
 static void token_list_init(TokenList *list) {
     if (list == NULL) return;
     list->items = NULL;
@@ -1387,6 +1388,7 @@ void dfa_report_error(FILE *out, size_t line, size_t column, const char *message
     char full[512];
     snprintf(full, sizeof full, "Lexical error (line %zu, column %zu): %s", line, column, message);
     fprintf(stderr, "%s\n", full);                    /* terminal */
+    emit_token_record(TOKEN_KIND_INVALID, full, line, column);
     if (out != NULL) {
         dfa_write_symbol(out, TOKEN_KIND_INVALID, full); /* Symbol Table */
     }
@@ -1913,6 +1915,7 @@ static int copy_stream(FILE *source, FILE *destination) {
 int main(int argc, char **argv) {
     char *source = NULL;
     size_t source_length = 0;
+    TokenList token_list;
     FILE *symbol_table;
     FILE *scan_log;
     FILE *token_table;
@@ -1955,12 +1958,16 @@ int main(int argc, char **argv) {
         free(source);
         return EXIT_FAILURE;
     }
+    token_list_init(&token_list);
+    g_token_collector = &token_list;
     errors = lexer_scan(source, source_length, scan_log, token_table);
+    g_token_collector = NULL;
     free(source);
     if (fflush(scan_log) != 0 || fflush(token_table) != 0) {
         fprintf(stderr, "Error buffering temporary lexer output.\n");
         fclose(scan_log);
         fclose(token_table);
+        token_list_free(&token_list);
         return EXIT_FAILURE;
     }
     symbol_table = fopen(SYMBOL_TABLE_FILE, "w");
@@ -1968,6 +1975,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Cannot create '%s': %s\n", SYMBOL_TABLE_FILE, strerror(errno));
         fclose(scan_log);
         fclose(token_table);
+        token_list_free(&token_list);
         return EXIT_FAILURE;
     }
     fprintf(symbol_table, "%-24s | %s\n", "TOKEN TYPE", "LEXEME");
@@ -1975,6 +1983,7 @@ int main(int argc, char **argv) {
     if (!copy_stream(token_table, symbol_table)) {
         fprintf(stderr, "Error writing token table to '%s'.\n", SYMBOL_TABLE_FILE);
         fclose(scan_log); fclose(token_table); fclose(symbol_table);
+        token_list_free(&token_list);
         return EXIT_FAILURE;
     }
     fprintf(symbol_table, "\nCHARACTER-BY-CHARACTER SCAN AND DFA TRANSITIONS\n");
@@ -1984,22 +1993,67 @@ int main(int argc, char **argv) {
     if (!copy_stream(scan_log, symbol_table)) {
         fprintf(stderr, "Error writing DFA trace to '%s'.\n", SYMBOL_TABLE_FILE);
         fclose(scan_log); fclose(token_table); fclose(symbol_table);
+        token_list_free(&token_list);
         return EXIT_FAILURE;
     }
     if (fclose(scan_log) != 0) {
         fprintf(stderr, "Error closing temporary DFA trace.\n");
         fclose(token_table); fclose(symbol_table);
+        token_list_free(&token_list);
         return EXIT_FAILURE;
     }
     if (fclose(token_table) != 0) {
         fprintf(stderr, "Error closing temporary output file.\n");
         fclose(symbol_table);
+        token_list_free(&token_list);
+        return EXIT_FAILURE;
+    }
+    if (fprintf(symbol_table, "\nPARSER_TOKEN_STREAM_BEGIN\n") < 0) {
+        fprintf(stderr, "Error writing parser token stream to '%s'.\n", SYMBOL_TABLE_FILE);
+        fclose(symbol_table);
+        token_list_free(&token_list);
+        return EXIT_FAILURE;
+    }
+    {
+        size_t i;
+        for (i = 0; i < token_list.count; ++i) {
+            const Token *token = &token_list.items[i];
+            size_t j;
+            if (fprintf(symbol_table, "%s|%zu|%zu|",
+                        dfa_token_kind_name(token->kind), token->line, token->column) < 0) {
+                fprintf(stderr, "Error writing parser token stream to '%s'.\n", SYMBOL_TABLE_FILE);
+                fclose(symbol_table);
+                token_list_free(&token_list);
+                return EXIT_FAILURE;
+            }
+            for (j = 0; token->lexeme[j] != '\0'; ++j) {
+                if (fprintf(symbol_table, "%02X", (unsigned char)token->lexeme[j]) < 0) {
+                    fprintf(stderr, "Error writing parser token stream to '%s'.\n", SYMBOL_TABLE_FILE);
+                    fclose(symbol_table);
+                    token_list_free(&token_list);
+                    return EXIT_FAILURE;
+                }
+            }
+            if (fputc('\n', symbol_table) == EOF) {
+                fprintf(stderr, "Error writing parser token stream to '%s'.\n", SYMBOL_TABLE_FILE);
+                fclose(symbol_table);
+                token_list_free(&token_list);
+                return EXIT_FAILURE;
+            }
+        }
+    }
+    if (fputs("PARSER_TOKEN_STREAM_END\n", symbol_table) == EOF) {
+        fprintf(stderr, "Error writing parser token stream to '%s'.\n", SYMBOL_TABLE_FILE);
+        fclose(symbol_table);
+        token_list_free(&token_list);
         return EXIT_FAILURE;
     }
     if (fclose(symbol_table) != 0) {
         fprintf(stderr, "Error writing '%s'.\n", SYMBOL_TABLE_FILE);
+        token_list_free(&token_list);
         return EXIT_FAILURE;
     }
+    token_list_free(&token_list);
     if (errors != 0) {
         fprintf(stderr, "Lexical analysis completed with %d error(s). See %s.\n", errors, SYMBOL_TABLE_FILE);
         return EXIT_FAILURE;
