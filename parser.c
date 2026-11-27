@@ -37,6 +37,7 @@ typedef struct {
     int prompt_on_error;
     int stop_requested;
     TreeBuffer tree;
+    TreeBuffer errors;
     int tree_depth;
 } Parser;
 
@@ -146,18 +147,23 @@ static void tree_buf_append_char(TreeBuffer *buf, char c) {
     buf->data[buf->len] = '\0';
 }
 
+static void tree_buf_append_bytes(TreeBuffer *buf, const char *data, size_t len) {
+    if (data == NULL || len == 0) {
+        return;
+    }
+    if (!tree_buf_reserve(buf, len)) {
+        return;
+    }
+    memcpy(buf->data + buf->len, data, len);
+    buf->len += len;
+    buf->data[buf->len] = '\0';
+}
+
 static void tree_buf_append_str(TreeBuffer *buf, const char *s) {
-    size_t slen;
     if (s == NULL) {
         return;
     }
-    slen = strlen(s);
-    if (!tree_buf_reserve(buf, slen)) {
-        return;
-    }
-    memcpy(buf->data + buf->len, s, slen);
-    buf->len += slen;
-    buf->data[buf->len] = '\0';
+    tree_buf_append_bytes(buf, s, strlen(s));
 }
 
 static void tree_buf_append_indent(TreeBuffer *buf, int depth) {
@@ -203,16 +209,24 @@ static void tree_record_terminal(Parser *p, const Token *tok) {
     tree_buf_append_str(&p->tree, "\"\n");
 }
 
-static void tree_record_error(Parser *p, const Token *tok, const char *msg) {
+static void buf_append_error_line(TreeBuffer *buf, int indent_depth, const Token *tok, const char *msg) {
     char prefix[96];
     snprintf(prefix, sizeof prefix, "ERROR [Line %zu, Column %zu] near \"",
              tok->line, tok->column);
-    tree_buf_append_indent(&p->tree, p->tree_depth);
-    tree_buf_append_str(&p->tree, prefix);
-    tree_buf_append_escaped(&p->tree, tok->lexeme);
-    tree_buf_append_str(&p->tree, "\": ");
-    tree_buf_append_str(&p->tree, msg);
-    tree_buf_append_char(&p->tree, '\n');
+    tree_buf_append_indent(buf, indent_depth);
+    tree_buf_append_str(buf, prefix);
+    tree_buf_append_escaped(buf, tok->lexeme);
+    tree_buf_append_str(buf, "\": ");
+    tree_buf_append_str(buf, msg);
+    tree_buf_append_char(buf, '\n');
+}
+
+static void tree_record_error(Parser *p, const Token *tok, const char *msg) {
+    buf_append_error_line(&p->tree, p->tree_depth, tok, msg);
+}
+
+static void symbol_table_record_error(Parser *p, const Token *tok, const char *msg) {
+    buf_append_error_line(&p->errors, 0, tok, msg);
 }
 
 /* ================================================================= */
@@ -293,6 +307,7 @@ static void syntax_error(Parser *p, const char *msg) {
     fprintf(stderr, "Syntax Error [Line %zu, Column %zu] near '%s': %s\n",
             tok->line, tok->column, tok->lexeme, msg);
     tree_record_error(p, tok, msg);
+    symbol_table_record_error(p, tok, msg);
     if (p->prompt_on_error) {
         char response[64];
         fputs("Continue parsing? Press Enter to recover, or type q to quit: ", stderr);
@@ -959,11 +974,13 @@ static void parser_init(Parser *p, const TokenList *list, int trace, int prompt_
     p->prompt_on_error = prompt_on_error;
     p->stop_requested = 0;
     tree_buf_init(&p->tree);
+    tree_buf_init(&p->errors);
     p->tree_depth = 0;
 }
 
 static void parser_free(Parser *p) {
     tree_buf_free(&p->tree);
+    tree_buf_free(&p->errors);
 }
 
 static int token_kind_from_name(const char *name, TokenKind *kind) {
@@ -1148,6 +1165,155 @@ static int write_parse_tree_file(const char *path, const Parser *p) {
     return 1;
 }
 
+static int update_symbol_table_results(const char *path, const Parser *p) {
+    FILE *in;
+    FILE *out;
+    TreeBuffer existing;
+    char chunk[4096];
+    size_t bytes_read;
+    size_t pos = 0;
+    size_t keep_len = 0;
+    int found_begin = 0;
+    int found_end = 0;
+    int has_trailing_nl = 0;
+
+    if (p->errors.failed) {
+        fprintf(stderr, "Out of memory recording syntax analysis results.\n");
+        return 0;
+    }
+
+    in = fopen(path, "r");
+    if (in == NULL) {
+        fprintf(stderr, "Cannot open lexer symbol table '%s': %s\n", path, strerror(errno));
+        return 0;
+    }
+
+    tree_buf_init(&existing);
+    while ((bytes_read = fread(chunk, 1, sizeof chunk, in)) > 0) {
+        tree_buf_append_bytes(&existing, chunk, bytes_read);
+        if (existing.failed) {
+            break;
+        }
+    }
+    if (ferror(in)) {
+        fprintf(stderr, "Error reading lexer symbol table '%s'.\n", path);
+        fclose(in);
+        tree_buf_free(&existing);
+        return 0;
+    }
+    if (fclose(in) != 0) {
+        fprintf(stderr, "Error closing lexer symbol table '%s'.\n", path);
+        tree_buf_free(&existing);
+        return 0;
+    }
+    if (existing.failed) {
+        fprintf(stderr, "Out of memory reading lexer symbol table '%s'.\n", path);
+        tree_buf_free(&existing);
+        return 0;
+    }
+
+    while (pos < existing.len) {
+        size_t line_start = pos;
+        size_t line_end;
+        size_t cmp_len;
+
+        while (pos < existing.len && existing.data[pos] != '\n') {
+            pos++;
+        }
+        line_end = pos;
+        if (pos < existing.len && existing.data[pos] == '\n') {
+            pos++;
+        }
+        cmp_len = line_end - line_start;
+        if (cmp_len > 0 && existing.data[line_start + cmp_len - 1] == '\r') {
+            cmp_len--;
+        }
+
+        if (!found_begin) {
+            if (cmp_len == sizeof("PARSER_TOKEN_STREAM_BEGIN") - 1 &&
+                memcmp(existing.data + line_start, "PARSER_TOKEN_STREAM_BEGIN", cmp_len) == 0) {
+                found_begin = 1;
+            }
+        } else if (cmp_len == sizeof("PARSER_TOKEN_STREAM_END") - 1 &&
+                   memcmp(existing.data + line_start, "PARSER_TOKEN_STREAM_END", cmp_len) == 0) {
+            found_end = 1;
+            keep_len = pos;
+            has_trailing_nl = (pos > line_end);
+            break;
+        }
+    }
+
+    if (!found_end) {
+        fprintf(stderr, "Lexer symbol table '%s' is missing PARSER_TOKEN_STREAM_END.\n", path);
+        tree_buf_free(&existing);
+        return 0;
+    }
+
+    out = fopen(path, "w");
+    if (out == NULL) {
+        fprintf(stderr, "Cannot open lexer symbol table '%s' for update: %s\n", path, strerror(errno));
+        tree_buf_free(&existing);
+        return 0;
+    }
+
+    if (keep_len > 0 && fwrite(existing.data, 1, keep_len, out) != keep_len) {
+        fprintf(stderr, "Error writing symbol table '%s'.\n", path);
+        fclose(out);
+        tree_buf_free(&existing);
+        return 0;
+    }
+    tree_buf_free(&existing);
+
+    if (!has_trailing_nl && fputc('\n', out) == EOF) {
+        fprintf(stderr, "Error writing symbol table '%s'.\n", path);
+        fclose(out);
+        return 0;
+    }
+
+    if (fprintf(out, "\nSYNTAX ANALYSIS RESULTS\n") < 0) {
+        fprintf(stderr, "Error writing syntax results to '%s'.\n", path);
+        fclose(out);
+        return 0;
+    }
+    if (p->error_count == 0) {
+        if (fprintf(out, "Syntax Analysis: ACCEPTED (0 errors)\nNo syntax errors found.\n") < 0) {
+            fprintf(stderr, "Error writing syntax results to '%s'.\n", path);
+            fclose(out);
+            return 0;
+        }
+    } else {
+        if (fprintf(out, "Syntax Analysis: REJECTED (%d %s)\n",
+                    p->error_count, p->error_count == 1 ? "error" : "errors") < 0) {
+            fprintf(stderr, "Error writing syntax results to '%s'.\n", path);
+            fclose(out);
+            return 0;
+        }
+        if (p->errors.len > 0 && fwrite(p->errors.data, 1, p->errors.len, out) != p->errors.len) {
+            fprintf(stderr, "Error writing syntax errors to '%s'.\n", path);
+            fclose(out);
+            return 0;
+        }
+    }
+    if (p->stop_requested) {
+        if (fprintf(out, "Parsing stopped early at the user's request.\n") < 0) {
+            fprintf(stderr, "Error writing syntax status to '%s'.\n", path);
+            fclose(out);
+            return 0;
+        }
+    }
+
+    if (ferror(out)) {
+        fprintf(stderr, "Error writing syntax results to '%s'.\n", path);
+        fclose(out);
+        return 0;
+    }
+    if (fclose(out) != 0) {
+        fprintf(stderr, "Error closing symbol table '%s'.\n", path);
+        return 0;
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
     int trace = 0;
     int prompt_on_error = 1;
@@ -1199,23 +1365,24 @@ int main(int argc, char **argv) {
     parse_program(&p);
 
     int write_ok = write_parse_tree_file(output_path, &p);
+    int table_ok = update_symbol_table_results(table_path, &p);
     int had_error = (p.error_count > 0);
-    if (!write_ok) {
+    if (!write_ok || !table_ok) {
         parser_free(&p);
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
 
     if (p.stop_requested) {
-        fprintf(stderr, "Syntax analysis stopped at the user's request. Partial parse tree written to '%s'.\n",
-                output_path);
+        fprintf(stderr, "Syntax analysis stopped at the user's request. Partial parse tree written to '%s' and syntax results appended to '%s'.\n",
+                output_path, table_path);
     } else if (!had_error) {
         printf("Syntax analysis completed successfully. Lexer symbol table '%s' is syntactically valid.\n"
-               "Parse tree written to '%s'.\n",
-               table_path, output_path);
+               "Parse tree written to '%s' and syntax results appended to '%s'.\n",
+               table_path, output_path, table_path);
     } else {
-        fprintf(stderr, "Syntax analysis completed with %d error(s). Parse tree written to '%s'.\n",
-                p.error_count, output_path);
+        fprintf(stderr, "Syntax analysis completed with %d error(s). Parse tree written to '%s' and syntax results appended to '%s'.\n",
+                p.error_count, output_path, table_path);
     }
 
     parser_free(&p);
