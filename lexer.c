@@ -1610,8 +1610,10 @@ static int append_char(char **buffer, size_t *length, size_t *capacity, int c) {
 static int valid_source_extension(const char *path) {
     size_t length = strlen(path);
     return length >= 5 && path[length - 5] == '.' &&
-           path[length - 4] == 'r' && path[length - 3] == 'i' &&
-           path[length - 2] == 'c' && path[length - 1] == 'e';
+           tolower((unsigned char)path[length - 4]) == 'r' &&
+           tolower((unsigned char)path[length - 3]) == 'i' &&
+           tolower((unsigned char)path[length - 2]) == 'c' &&
+           tolower((unsigned char)path[length - 1]) == 'e';
 }
 
 static char read_error_message[256] = "";
@@ -1717,7 +1719,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
             size_t comment_start = pos;
             size_t comment_length;
             int state = STATE_START;
-            while (pos < length && source[pos] != '\n') {
+            while (pos < length && source[pos] != '\n' && source[pos] != '\r') {
                 if (dfa_is_filipino_letter((const unsigned char *)source, pos, length)) {
                     char letter_buf[3] = {source[pos], source[pos + 1], '\0'};
                     int next = dfa_step(state, CLASS_ANY);
@@ -1733,9 +1735,6 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 }
             }
             comment_length = pos - comment_start;
-            if (comment_length > 0 && source[comment_start + comment_length - 1] == '\r') {
-                --comment_length;
-            }
             dfa_write_symbol_span(tokens, "LINE_COMMENT", source + comment_start, comment_length);
             dfa_write_acceptance_span(log, source + comment_start, comment_length, TOKEN_KIND_LINE_COMMENT, "COMMENT", state);
             {
@@ -1962,7 +1961,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
             write_trace(log, "SCAN", line, column, c, "STRING_DELIMITER");
             write_transition(log, line, column, STATE_START, c, state);
             ++pos; ++column;
-            while (pos < length && source[pos] != '\n') {
+            while (pos < length && source[pos] != '\n' && source[pos] != '\r') {
                 if (dfa_is_filipino_letter((const unsigned char *)source, pos, length)) {
                     char letter_buf[3] = {source[pos], source[pos + 1], '\0'};
                     write_trace_str(log, "SCAN", line, column, letter_buf, "STRING_CHARACTER");
