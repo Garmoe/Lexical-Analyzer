@@ -95,9 +95,11 @@ The launcher stops if lexing fails. To run the stages separately:
     .\parser.exe
 
 The parser reads the machine-readable token stream embedded in the generated
-"Symbol Table" report and writes an indented parse tree to "Parse-Tree" in
-the current working directory. To use a different report, change the output
-file, or enable parser tracing:
+"Symbol Table" report, writes an indented parse tree to "Parse-Tree" in
+the current working directory, and appends a SYNTAX ANALYSIS RESULTS section
+(status and any syntax ERROR diagnostics) after PARSER_TOKEN_STREAM_END in
+that report (replacing any prior parser section on re-runs). To use a
+different report, change the output file, or enable parser tracing:
 
     .\parser.exe ".\Symbol Table" --trace
     .\parser.exe ".\Symbol Table" --output .\Parse-Tree
@@ -175,10 +177,12 @@ show intermediate accepting states for multi-character lexemes, while ACCEPT
 records show the final state, token, and category, making it visible why a
 word is recognized as a keyword, reserved word, or identifier.
 
-At the end of the report, the lexer writes a machine-readable token stream
+At the end of the lexer report, the lexer writes a machine-readable token stream
 between PARSER_TOKEN_STREAM_BEGIN and PARSER_TOKEN_STREAM_END. Each record
 contains the token name, source line, source column, and hexadecimal lexeme.
-The parser reads this section; it does not rescan the .rice source file.
+The parser reads this section (it does not rescan the .rice source file) and
+appends a SYNTAX ANALYSIS RESULTS section after PARSER_TOKEN_STREAM_END with
+the syntax status and any ERROR diagnostics.
 
 
 LEXEME AND TOKEN TABLES
