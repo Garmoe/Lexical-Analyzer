@@ -177,7 +177,7 @@ void dfa_write_symbol_span(FILE *out, const char *type, const char *lexeme, size
 void dfa_write_symbol(FILE *out, TokenKind kind, const char *lexeme);
 void dfa_write_acceptance_span(FILE *out, const char *lexeme, size_t length, TokenKind kind, const char *classification, int state);
 void dfa_write_acceptance(FILE *out, const char *lexeme, TokenKind kind, const char *classification, int state);
-void dfa_report_error(FILE *out, TokenList *collector, size_t line, size_t column, const char *message);
+void dfa_report_error(FILE *out, TokenList *collector, size_t line, size_t column, const char *lexeme, size_t lexeme_length, const char *message);
 
 
 /* ================================================================= */
@@ -1564,18 +1564,22 @@ void dfa_write_acceptance(FILE *out, const char *lexeme, TokenKind kind, const c
     dfa_write_acceptance_span(out, lexeme, strlen(lexeme), kind, classification, state);
 }
 
-void dfa_report_error(FILE *out, TokenList *collector, size_t line, size_t column, const char *message) {
+void dfa_report_error(FILE *out, TokenList *collector, size_t line, size_t column, const char *lexeme, size_t lexeme_length, const char *message) {
     char full[512];
+    char clean_lexeme[256];
+    size_t copy_len = lexeme_length < sizeof(clean_lexeme) - 1 ? lexeme_length : sizeof(clean_lexeme) - 1;
+    memcpy(clean_lexeme, lexeme, copy_len);
+    clean_lexeme[copy_len] = '\0';
+
     snprintf(full, sizeof full, "Lexical error (line %zu, column %zu): %s", line, column, message);
     fprintf(stderr, "%s\n", full);                    /* terminal */
-    if (!emit_token_record(collector, TOKEN_KIND_INVALID, full, line, column)) {
+    if (!emit_token_record(collector, TOKEN_KIND_INVALID, clean_lexeme, line, column)) {
         fprintf(stderr, "Out of memory recording lexical error at line %zu, column %zu.\n", line, column);
     }
     if (out != NULL) {
-        dfa_write_symbol(out, TOKEN_KIND_INVALID, full); /* Symbol Table */
+        dfa_write_symbol_span(out, dfa_token_kind_name(TOKEN_KIND_INVALID), lexeme, lexeme_length); /* Symbol Table */
     }
 }
-
 
 /* ================================================================= */
 /* 5. LEXER IMPLEMENTATION                                           */
@@ -1629,8 +1633,10 @@ static int append_char(char **buffer, size_t *length, size_t *capacity, int c) {
 static int valid_source_extension(const char *path) {
     size_t length = strlen(path);
     return length >= 5 && path[length - 5] == '.' &&
-           path[length - 4] == 'r' && path[length - 3] == 'i' &&
-           path[length - 2] == 'c' && path[length - 1] == 'e';
+           tolower((unsigned char)path[length - 4]) == 'r' &&
+           tolower((unsigned char)path[length - 3]) == 'i' &&
+           tolower((unsigned char)path[length - 2]) == 'c' &&
+           tolower((unsigned char)path[length - 1]) == 'e';
 }
 
 static char read_error_message[256] = "";
@@ -1778,7 +1784,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 char msg[256];
                 snprintf(msg, sizeof msg, "Identifier must not begin with an underscore: '%.*s'",
                          (int)(pos - bad_start), source + bad_start);
-                dfa_report_error(tokens, collector, token_line, token_column, msg);
+                dfa_report_error(tokens, collector, token_line, token_column, source + bad_start, pos - bad_start, msg);
             }
             ++errors;
             continue;
@@ -1815,7 +1821,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 size_t token_length = pos - start;
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, collector, token_line, token_column, "Out of memory allocating identifier token.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating identifier token.");
                     ++errors;
                     continue;
                 }
@@ -1870,7 +1876,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 write_trace(log, "SCAN", token_line, token_column, source[start], "INVALID_IDENTIFIER");
                 snprintf(msg, sizeof msg, "Identifier must not begin with a digit: '%.*s'",
                          (int)(pos - start), source + start);
-                dfa_report_error(tokens, collector, token_line, token_column, msg);
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, msg);
                 if (log != NULL) {
                     fprintf(log, "REJECT | [%.*s] | State: q%d | No accepting token\n",
                             (int)(pos - start), source + start, STATE_ERROR);
@@ -1883,7 +1889,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 const AcceptingState *accepted = dfa_find_accept(state);
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, collector, token_line, token_column, "Out of memory allocating numeric literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating numeric literal.");
                     ++errors;
                     continue;
                 }
@@ -1906,7 +1912,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
             state = next; ++pos; ++column;
 
             if (pos >= length || source[pos] == '\n' || source[pos] == '\r') {
-                dfa_report_error(tokens, collector, token_line, token_column, "Unterminated character literal.");
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Unterminated character literal.");
                 ++errors;
                 continue;
             }
@@ -1915,8 +1921,9 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 next = dfa_step(state, '\'');
                 write_trace(log, "SCAN", line, column, '\'', "CHAR_DELIMITER");
                 write_transition(log, line, column, state, '\'', next);
-                dfa_report_error(tokens, collector, token_line, token_column, "Empty character literal is not allowed.");
-                ++errors; ++pos; ++column;
+                ++pos; ++column;
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Empty character literal is not allowed.");
+                ++errors;
                 continue;
             }
 
@@ -1944,7 +1951,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 size_t token_length = pos - start;
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, collector, token_line, token_column, "Out of memory allocating character literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating character literal.");
                     ++errors;
                     continue;
                 }
@@ -1965,9 +1972,9 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 }
                 if (pos < length && source[pos] == '\'') {
                     ++pos; ++column;
-                    dfa_report_error(tokens, collector, token_line, token_column, "Character literal may only contain a single character.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Character literal may only contain a single character.");
                 } else {
-                    dfa_report_error(tokens, collector, token_line, token_column, "Unterminated character literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Unterminated character literal.");
                 }
                 ++errors;
             }
@@ -1997,7 +2004,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 }
             }
             if (!terminated) {
-                dfa_report_error(tokens, collector, token_line, token_column, "Unterminated string literal.");
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Unterminated string literal.");
                 ++errors;
                 continue;
             }
@@ -2005,7 +2012,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 size_t token_length = pos - start;
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, collector, token_line, token_column, "Out of memory allocating string literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating string literal.");
                     ++errors;
                     continue;
                 }
@@ -2035,7 +2042,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
                 } else {
                     snprintf(msg, sizeof msg, "Unrecognized character (ASCII %d).", c);
                 }
-                dfa_report_error(tokens, collector, token_line, token_column, msg);
+                dfa_report_error(tokens, collector, token_line, token_column, lexeme, 1, msg);
                 ++errors; ++pos; ++column;
                 continue;
             }
@@ -2054,7 +2061,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, Token
             }
             accepted = dfa_find_accept(next_state);
             if (accepted == NULL) {
-                dfa_report_error(tokens, collector, token_line, token_column, "Invalid symbol transition.");
+                dfa_report_error(tokens, collector, token_line, token_column, lexeme, token_length, "Invalid symbol transition.");
                 if (log != NULL) {
                     fprintf(log, "REJECT | [%s] | State: q%d | No accepting token\n", lexeme, next_state);
                 }
@@ -2108,14 +2115,6 @@ int main(int argc, char **argv) {
     }
 
     if (!lexer_read_source(argv[1], &source, &source_length)) {
-        symbol_table = fopen(SYMBOL_TABLE_FILE, "w");
-        if (symbol_table != NULL) {
-            // Remove the table headers and dfa_write_symbol, 
-            // and write the raw error message directly like the extension check:
-            fputs(read_error_message, symbol_table);
-            fputc('\n', symbol_table);
-            fclose(symbol_table);
-        }
         return EXIT_FAILURE;
     }
 
