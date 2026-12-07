@@ -1,0 +1,1379 @@
+JAVARICE LEXER TRANSITION DIAGRAM
+Generated on demand from dfa_step() and accepting_states[].
+Edges are grouped by consecutive ASCII input values with the same destination.
+q0 is the start state; accepting states are marked in the accepting-state list.
+Transition-diagram convention: Sebesta, Chapter 4, Section 4.2, printed p. 171.
+Scanner rules not fully represented by dfa_step() are listed after the edges.
+
+DFA EDGES
+=========
+  q0 -- ASCII_0x00..0x08 --> q905
+  q0 -- ASCII_0x09..0x0A --> q0
+  q0 -- ASCII_0x0B..0x0C --> q905
+  q0 -- CARRIAGE_RETURN --> q0
+  q0 -- ASCII_0x0E..0x1F --> q905
+  q0 -- SPACE --> q0
+  q0 -- '!' --> q936
+  q0 -- '"' --> q903
+  q0 -- ASCII_0x23..0x24 --> q905
+  q0 -- '%' --> q931
+  q0 -- '&' --> q942
+  q0 -- '\'' --> q906
+  q0 -- '(' --> q923
+  q0 -- ')' --> q924
+  q0 -- '*' --> q929
+  q0 -- '+' --> q927
+  q0 -- ',' --> q921
+  q0 -- '-' --> q928
+  q0 -- '.' --> q920
+  q0 -- '/' --> q930
+  q0 -- DIGIT --> q901
+  q0 -- ':' --> q922
+  q0 -- ';' --> q905
+  q0 -- '<' --> q940
+  q0 -- '=' --> q934
+  q0 -- '>' --> q938
+  q0 -- '?' --> q905
+  q0 -- '@' --> q904
+  q0 -- 'A' --> q900
+  q0 -- 'B' --> q12
+  q0 -- ASCII_0x43..0x47 --> q900
+  q0 -- 'H' --> q35
+  q0 -- 'I' --> q194
+  q0 -- 'J' --> q900
+  q0 -- 'K' --> q21
+  q0 -- 'L' --> q1
+  q0 -- 'M' --> q52
+  q0 -- 'N' --> q15
+  q0 -- 'O' --> q136
+  q0 -- 'P' --> q190
+  q0 -- 'Q' --> q900
+  q0 -- 'R' --> q82
+  q0 -- 'S' --> q6
+  q0 -- 'T' --> q40
+  q0 -- 'U' --> q31
+  q0 -- 'V' --> q900
+  q0 -- 'W' --> q45
+  q0 -- ASCII_0x58..0x5A --> q900
+  q0 -- '[' --> q905
+  q0 -- '\\' --> q932
+  q0 -- ']' --> q905
+  q0 -- '^' --> q933
+  q0 -- ASCII_0x5F..0x60 --> q905
+  q0 -- 'a' --> q158
+  q0 -- 'b' --> q94
+  q0 -- 'c' --> q900
+  q0 -- 'd' --> q88
+  q0 -- ASCII_0x65..0x67 --> q900
+  q0 -- 'h' --> q130
+  q0 -- 'i' --> q65
+  q0 -- 'j' --> q900
+  q0 -- 'k' --> q76
+  q0 -- 'l' --> q123
+  q0 -- 'm' --> q71
+  q0 -- 'n' --> q153
+  q0 -- 'o' --> q169
+  q0 -- 'p' --> q151
+  q0 -- ASCII_0x71..0x7A --> q900
+  q0 -- '{' --> q925
+  q0 -- '|' --> q944
+  q0 -- '}' --> q926
+  q0 -- ASCII_0x7E..0x7F --> q905
+  q0 -- CLASS_ANY --> q905
+  q1 -- DIGIT --> q900
+  q1 -- ASCII_0x41..0x44 --> q900
+  q1 -- 'E' --> q2
+  q1 -- ASCII_0x46..0x54 --> q900
+  q1 -- 'U' --> q141
+  q1 -- ASCII_0x56..0x5A --> q900
+  q1 -- '_' --> q900
+  q1 -- LOWERCASE_LETTER --> q900
+  q2 -- DIGIT --> q900
+  q2 -- ASCII_0x41..0x53 --> q900
+  q2 -- 'T' --> q3
+  q2 -- ASCII_0x55..0x5A --> q900
+  q2 -- '_' --> q900
+  q2 -- LOWERCASE_LETTER --> q900
+  q3 -- DIGIT --> q900
+  q3 -- ASCII_0x41..0x51 --> q900
+  q3 -- 'R' --> q4
+  q3 -- ASCII_0x53..0x5A --> q900
+  q3 -- '_' --> q900
+  q3 -- LOWERCASE_LETTER --> q900
+  q4 -- DIGIT --> q900
+  q4 -- 'A' --> q5
+  q4 -- ASCII_0x42..0x5A --> q900
+  q4 -- '_' --> q900
+  q4 -- LOWERCASE_LETTER --> q900
+  q5 -- DIGIT --> q900
+  q5 -- UPPERCASE_LETTER --> q900
+  q5 -- '_' --> q900
+  q5 -- LOWERCASE_LETTER --> q900
+  q6 -- DIGIT --> q900
+  q6 -- 'A' --> q7
+  q6 -- ASCII_0x42..0x5A --> q900
+  q6 -- '_' --> q900
+  q6 -- LOWERCASE_LETTER --> q900
+  q7 -- DIGIT --> q900
+  q7 -- ASCII_0x41..0x4B --> q900
+  q7 -- 'L' --> q8
+  q7 -- ASCII_0x4D..0x5A --> q900
+  q7 -- '_' --> q900
+  q7 -- LOWERCASE_LETTER --> q900
+  q8 -- DIGIT --> q900
+  q8 -- ASCII_0x41..0x48 --> q900
+  q8 -- 'I' --> q9
+  q8 -- ASCII_0x4A..0x5A --> q900
+  q8 -- '_' --> q900
+  q8 -- LOWERCASE_LETTER --> q900
+  q9 -- DIGIT --> q900
+  q9 -- ASCII_0x41..0x53 --> q900
+  q9 -- 'T' --> q10
+  q9 -- ASCII_0x55..0x5A --> q900
+  q9 -- '_' --> q900
+  q9 -- LOWERCASE_LETTER --> q900
+  q10 -- DIGIT --> q900
+  q10 -- 'A' --> q11
+  q10 -- ASCII_0x42..0x5A --> q900
+  q10 -- '_' --> q900
+  q10 -- LOWERCASE_LETTER --> q900
+  q11 -- DIGIT --> q900
+  q11 -- UPPERCASE_LETTER --> q900
+  q11 -- '_' --> q900
+  q11 -- LOWERCASE_LETTER --> q900
+  q12 -- DIGIT --> q900
+  q12 -- 'A' --> q147
+  q12 -- ASCII_0x42..0x54 --> q900
+  q12 -- 'U' --> q13
+  q12 -- ASCII_0x56..0x5A --> q900
+  q12 -- '_' --> q900
+  q12 -- LOWERCASE_LETTER --> q900
+  q13 -- DIGIT --> q900
+  q13 -- ASCII_0x41..0x4E --> q900
+  q13 -- 'O' --> q14
+  q13 -- ASCII_0x50..0x5A --> q900
+  q13 -- '_' --> q900
+  q13 -- LOWERCASE_LETTER --> q900
+  q14 -- DIGIT --> q900
+  q14 -- UPPERCASE_LETTER --> q900
+  q14 -- '_' --> q900
+  q14 -- LOWERCASE_LETTER --> q900
+  q15 -- DIGIT --> q900
+  q15 -- ASCII_0x41..0x54 --> q900
+  q15 -- 'U' --> q16
+  q15 -- ASCII_0x56..0x5A --> q900
+  q15 -- '_' --> q900
+  q15 -- LOWERCASE_LETTER --> q900
+  q16 -- DIGIT --> q900
+  q16 -- ASCII_0x41..0x4C --> q900
+  q16 -- 'M' --> q17
+  q16 -- ASCII_0x4E..0x5A --> q900
+  q16 -- '_' --> q900
+  q16 -- LOWERCASE_LETTER --> q900
+  q17 -- DIGIT --> q900
+  q17 -- ASCII_0x41..0x44 --> q900
+  q17 -- 'E' --> q18
+  q17 -- ASCII_0x46..0x5A --> q900
+  q17 -- '_' --> q900
+  q17 -- LOWERCASE_LETTER --> q900
+  q18 -- DIGIT --> q900
+  q18 -- ASCII_0x41..0x51 --> q900
+  q18 -- 'R' --> q19
+  q18 -- ASCII_0x53..0x5A --> q900
+  q18 -- '_' --> q900
+  q18 -- LOWERCASE_LETTER --> q900
+  q19 -- DIGIT --> q900
+  q19 -- ASCII_0x41..0x4E --> q900
+  q19 -- 'O' --> q20
+  q19 -- ASCII_0x50..0x5A --> q900
+  q19 -- '_' --> q900
+  q19 -- LOWERCASE_LETTER --> q900
+  q20 -- DIGIT --> q900
+  q20 -- UPPERCASE_LETTER --> q900
+  q20 -- '_' --> q900
+  q20 -- LOWERCASE_LETTER --> q900
+  q21 -- DIGIT --> q900
+  q21 -- 'A' --> q56
+  q21 -- ASCII_0x42..0x54 --> q900
+  q21 -- 'U' --> q22
+  q21 -- ASCII_0x56..0x5A --> q900
+  q21 -- '_' --> q900
+  q21 -- LOWERCASE_LETTER --> q900
+  q22 -- DIGIT --> q900
+  q22 -- ASCII_0x41..0x4D --> q900
+  q22 -- 'N' --> q23
+  q22 -- ASCII_0x4F..0x5A --> q900
+  q22 -- '_' --> q900
+  q22 -- LOWERCASE_LETTER --> q900
+  q23 -- DIGIT --> q900
+  q23 -- ASCII_0x41..0x43 --> q900
+  q23 -- 'D' --> q24
+  q23 -- ASCII_0x45..0x46 --> q900
+  q23 -- 'G' --> q30
+  q23 -- ASCII_0x48..0x5A --> q900
+  q23 -- '_' --> q900
+  q23 -- LOWERCASE_LETTER --> q900
+  q24 -- DIGIT --> q900
+  q24 -- ASCII_0x41..0x48 --> q900
+  q24 -- 'I' --> q25
+  q24 -- ASCII_0x4A..0x5A --> q900
+  q24 -- '_' --> q900
+  q24 -- LOWERCASE_LETTER --> q900
+  q25 -- DIGIT --> q900
+  q25 -- ASCII_0x41..0x52 --> q900
+  q25 -- 'S' --> q26
+  q25 -- ASCII_0x54..0x5A --> q900
+  q25 -- '_' --> q900
+  q25 -- LOWERCASE_LETTER --> q900
+  q26 -- DIGIT --> q900
+  q26 -- ASCII_0x41..0x58 --> q900
+  q26 -- 'Y' --> q27
+  q26 -- 'Z' --> q900
+  q26 -- '_' --> q900
+  q26 -- LOWERCASE_LETTER --> q900
+  q27 -- DIGIT --> q900
+  q27 -- ASCII_0x41..0x4E --> q900
+  q27 -- 'O' --> q28
+  q27 -- ASCII_0x50..0x5A --> q900
+  q27 -- '_' --> q900
+  q27 -- LOWERCASE_LETTER --> q900
+  q28 -- DIGIT --> q900
+  q28 -- ASCII_0x41..0x4D --> q900
+  q28 -- 'N' --> q29
+  q28 -- ASCII_0x4F..0x5A --> q900
+  q28 -- '_' --> q900
+  q28 -- LOWERCASE_LETTER --> q900
+  q29 -- DIGIT --> q900
+  q29 -- UPPERCASE_LETTER --> q900
+  q29 -- '_' --> q900
+  q29 -- LOWERCASE_LETTER --> q900
+  q30 -- DIGIT --> q900
+  q30 -- UPPERCASE_LETTER --> q900
+  q30 -- '_' --> q900
+  q30 -- LOWERCASE_LETTER --> q900
+  q31 -- DIGIT --> q900
+  q31 -- ASCII_0x41..0x4B --> q900
+  q31 -- 'L' --> q32
+  q31 -- ASCII_0x4D..0x5A --> q900
+  q31 -- '_' --> q900
+  q31 -- LOWERCASE_LETTER --> q900
+  q32 -- DIGIT --> q900
+  q32 -- 'A' --> q63
+  q32 -- ASCII_0x42..0x48 --> q900
+  q32 -- 'I' --> q33
+  q32 -- ASCII_0x4A..0x5A --> q900
+  q32 -- '_' --> q900
+  q32 -- LOWERCASE_LETTER --> q900
+  q33 -- DIGIT --> q900
+  q33 -- ASCII_0x41..0x53 --> q900
+  q33 -- 'T' --> q34
+  q33 -- ASCII_0x55..0x5A --> q900
+  q33 -- '_' --> q900
+  q33 -- LOWERCASE_LETTER --> q900
+  q34 -- DIGIT --> q900
+  q34 -- UPPERCASE_LETTER --> q900
+  q34 -- '_' --> q900
+  q34 -- LOWERCASE_LETTER --> q900
+  q35 -- DIGIT --> q900
+  q35 -- 'A' --> q144
+  q35 -- ASCII_0x42..0x48 --> q900
+  q35 -- 'I' --> q36
+  q35 -- ASCII_0x4A..0x5A --> q900
+  q35 -- '_' --> q900
+  q35 -- LOWERCASE_LETTER --> q900
+  q36 -- DIGIT --> q900
+  q36 -- ASCII_0x41..0x4D --> q900
+  q36 -- 'N' --> q37
+  q36 -- ASCII_0x4F..0x5A --> q900
+  q36 -- '_' --> q900
+  q36 -- LOWERCASE_LETTER --> q900
+  q37 -- DIGIT --> q900
+  q37 -- ASCII_0x41..0x53 --> q900
+  q37 -- 'T' --> q38
+  q37 -- ASCII_0x55..0x5A --> q900
+  q37 -- '_' --> q900
+  q37 -- LOWERCASE_LETTER --> q900
+  q38 -- DIGIT --> q900
+  q38 -- ASCII_0x41..0x4E --> q900
+  q38 -- 'O' --> q39
+  q38 -- ASCII_0x50..0x5A --> q900
+  q38 -- '_' --> q900
+  q38 -- LOWERCASE_LETTER --> q900
+  q39 -- DIGIT --> q900
+  q39 -- UPPERCASE_LETTER --> q900
+  q39 -- '_' --> q900
+  q39 -- LOWERCASE_LETTER --> q900
+  q40 -- DIGIT --> q900
+  q40 -- 'A' --> q49
+  q40 -- ASCII_0x42..0x54 --> q900
+  q40 -- 'U' --> q41
+  q40 -- ASCII_0x56..0x5A --> q900
+  q40 -- '_' --> q900
+  q40 -- LOWERCASE_LETTER --> q900
+  q41 -- DIGIT --> q900
+  q41 -- ASCII_0x41..0x4B --> q900
+  q41 -- 'L' --> q42
+  q41 -- ASCII_0x4D..0x5A --> q900
+  q41 -- '_' --> q900
+  q41 -- LOWERCASE_LETTER --> q900
+  q42 -- DIGIT --> q900
+  q42 -- ASCII_0x41..0x4E --> q900
+  q42 -- 'O' --> q43
+  q42 -- ASCII_0x50..0x5A --> q900
+  q42 -- '_' --> q900
+  q42 -- LOWERCASE_LETTER --> q900
+  q43 -- DIGIT --> q900
+  q43 -- ASCII_0x41..0x58 --> q900
+  q43 -- 'Y' --> q44
+  q43 -- 'Z' --> q900
+  q43 -- '_' --> q900
+  q43 -- LOWERCASE_LETTER --> q900
+  q44 -- DIGIT --> q900
+  q44 -- UPPERCASE_LETTER --> q900
+  q44 -- '_' --> q900
+  q44 -- LOWERCASE_LETTER --> q900
+  q45 -- DIGIT --> q900
+  q45 -- 'A' --> q46
+  q45 -- ASCII_0x42..0x5A --> q900
+  q45 -- '_' --> q900
+  q45 -- LOWERCASE_LETTER --> q900
+  q46 -- DIGIT --> q900
+  q46 -- ASCII_0x41..0x4B --> q900
+  q46 -- 'L' --> q47
+  q46 -- ASCII_0x4D..0x5A --> q900
+  q46 -- '_' --> q900
+  q46 -- LOWERCASE_LETTER --> q900
+  q47 -- DIGIT --> q900
+  q47 -- 'A' --> q48
+  q47 -- ASCII_0x42..0x5A --> q900
+  q47 -- '_' --> q900
+  q47 -- LOWERCASE_LETTER --> q900
+  q48 -- DIGIT --> q900
+  q48 -- UPPERCASE_LETTER --> q900
+  q48 -- '_' --> q900
+  q48 -- LOWERCASE_LETTER --> q900
+  q49 -- DIGIT --> q900
+  q49 -- ASCII_0x41..0x4C --> q900
+  q49 -- 'M' --> q50
+  q49 -- ASCII_0x4E..0x5A --> q900
+  q49 -- '_' --> q900
+  q49 -- LOWERCASE_LETTER --> q900
+  q50 -- DIGIT --> q900
+  q50 -- 'A' --> q51
+  q50 -- ASCII_0x42..0x5A --> q900
+  q50 -- '_' --> q900
+  q50 -- LOWERCASE_LETTER --> q900
+  q51 -- DIGIT --> q900
+  q51 -- UPPERCASE_LETTER --> q900
+  q51 -- '_' --> q900
+  q51 -- LOWERCASE_LETTER --> q900
+  q52 -- DIGIT --> q900
+  q52 -- 'A' --> q53
+  q52 -- ASCII_0x42..0x5A --> q900
+  q52 -- '_' --> q900
+  q52 -- LOWERCASE_LETTER --> q900
+  q53 -- DIGIT --> q900
+  q53 -- ASCII_0x41..0x4B --> q900
+  q53 -- 'L' --> q54
+  q53 -- ASCII_0x4D..0x5A --> q900
+  q53 -- '_' --> q900
+  q53 -- LOWERCASE_LETTER --> q900
+  q54 -- DIGIT --> q900
+  q54 -- ASCII_0x41..0x48 --> q900
+  q54 -- 'I' --> q55
+  q54 -- ASCII_0x4A..0x5A --> q900
+  q54 -- '_' --> q900
+  q54 -- LOWERCASE_LETTER --> q900
+  q55 -- DIGIT --> q900
+  q55 -- UPPERCASE_LETTER --> q900
+  q55 -- '_' --> q900
+  q55 -- LOWERCASE_LETTER --> q900
+  q56 -- DIGIT --> q900
+  q56 -- ASCII_0x41..0x52 --> q900
+  q56 -- 'S' --> q200
+  q56 -- 'T' --> q57
+  q56 -- ASCII_0x55..0x5A --> q900
+  q56 -- '_' --> q900
+  q56 -- LOWERCASE_LETTER --> q900
+  q57 -- DIGIT --> q900
+  q57 -- ASCII_0x41..0x54 --> q900
+  q57 -- 'U' --> q58
+  q57 -- ASCII_0x56..0x5A --> q900
+  q57 -- '_' --> q900
+  q57 -- LOWERCASE_LETTER --> q900
+  q58 -- DIGIT --> q900
+  q58 -- ASCII_0x41..0x4C --> q900
+  q58 -- 'M' --> q59
+  q58 -- ASCII_0x4E..0x5A --> q900
+  q58 -- '_' --> q900
+  q58 -- LOWERCASE_LETTER --> q900
+  q59 -- DIGIT --> q900
+  q59 -- 'A' --> q900
+  q59 -- 'B' --> q60
+  q59 -- ASCII_0x43..0x5A --> q900
+  q59 -- '_' --> q900
+  q59 -- LOWERCASE_LETTER --> q900
+  q60 -- DIGIT --> q900
+  q60 -- 'A' --> q61
+  q60 -- ASCII_0x42..0x5A --> q900
+  q60 -- '_' --> q900
+  q60 -- LOWERCASE_LETTER --> q900
+  q61 -- DIGIT --> q900
+  q61 -- ASCII_0x41..0x52 --> q900
+  q61 -- 'S' --> q62
+  q61 -- ASCII_0x54..0x5A --> q900
+  q61 -- '_' --> q900
+  q61 -- LOWERCASE_LETTER --> q900
+  q62 -- DIGIT --> q900
+  q62 -- UPPERCASE_LETTER --> q900
+  q62 -- '_' --> q900
+  q62 -- LOWERCASE_LETTER --> q900
+  q63 -- DIGIT --> q900
+  q63 -- ASCII_0x41..0x4C --> q900
+  q63 -- 'M' --> q64
+  q63 -- ASCII_0x4E..0x5A --> q900
+  q63 -- '_' --> q900
+  q63 -- LOWERCASE_LETTER --> q900
+  q64 -- DIGIT --> q900
+  q64 -- UPPERCASE_LETTER --> q900
+  q64 -- '_' --> q900
+  q64 -- LOWERCASE_LETTER --> q900
+  q65 -- DIGIT --> q900
+  q65 -- UPPERCASE_LETTER --> q900
+  q65 -- '_' --> q900
+  q65 -- ASCII_0x61..0x6B --> q900
+  q65 -- 'l' --> q66
+  q65 -- ASCII_0x6D..0x7A --> q900
+  q66 -- DIGIT --> q900
+  q66 -- UPPERCASE_LETTER --> q900
+  q66 -- '_' --> q900
+  q66 -- 'a' --> q67
+  q66 -- ASCII_0x62..0x68 --> q900
+  q66 -- 'i' --> q118
+  q66 -- ASCII_0x6A..0x7A --> q900
+  q67 -- DIGIT --> q900
+  q67 -- UPPERCASE_LETTER --> q900
+  q67 -- '_' --> q900
+  q67 -- ASCII_0x61..0x66 --> q900
+  q67 -- 'g' --> q68
+  q67 -- ASCII_0x68..0x7A --> q900
+  q68 -- DIGIT --> q900
+  q68 -- UPPERCASE_LETTER --> q900
+  q68 -- '_' --> q900
+  q68 -- 'a' --> q69
+  q68 -- ASCII_0x62..0x7A --> q900
+  q69 -- DIGIT --> q900
+  q69 -- UPPERCASE_LETTER --> q900
+  q69 -- '_' --> q900
+  q69 -- ASCII_0x61..0x78 --> q900
+  q69 -- 'y' --> q70
+  q69 -- 'z' --> q900
+  q70 -- DIGIT --> q900
+  q70 -- UPPERCASE_LETTER --> q900
+  q70 -- '_' --> q900
+  q70 -- LOWERCASE_LETTER --> q900
+  q71 -- DIGIT --> q900
+  q71 -- UPPERCASE_LETTER --> q900
+  q71 -- '_' --> q900
+  q71 -- ASCII_0x61..0x64 --> q900
+  q71 -- 'e' --> q72
+  q71 -- ASCII_0x66..0x7A --> q900
+  q72 -- DIGIT --> q900
+  q72 -- UPPERCASE_LETTER --> q900
+  q72 -- '_' --> q900
+  q72 -- ASCII_0x61..0x71 --> q900
+  q72 -- 'r' --> q73
+  q72 -- ASCII_0x73..0x7A --> q900
+  q73 -- DIGIT --> q900
+  q73 -- UPPERCASE_LETTER --> q900
+  q73 -- '_' --> q900
+  q73 -- ASCII_0x61..0x6E --> q900
+  q73 -- 'o' --> q74
+  q73 -- ASCII_0x70..0x7A --> q900
+  q74 -- DIGIT --> q900
+  q74 -- UPPERCASE_LETTER --> q900
+  q74 -- '_' --> q900
+  q74 -- ASCII_0x61..0x6D --> q900
+  q74 -- 'n' --> q75
+  q74 -- ASCII_0x6F..0x7A --> q900
+  q75 -- DIGIT --> q900
+  q75 -- UPPERCASE_LETTER --> q900
+  q75 -- '_' --> q900
+  q75 -- LOWERCASE_LETTER --> q900
+  q76 -- DIGIT --> q900
+  q76 -- UPPERCASE_LETTER --> q900
+  q76 -- '_' --> q900
+  q76 -- 'a' --> q99
+  q76 -- ASCII_0x62..0x74 --> q900
+  q76 -- 'u' --> q77
+  q76 -- ASCII_0x76..0x7A --> q900
+  q77 -- DIGIT --> q900
+  q77 -- UPPERCASE_LETTER --> q900
+  q77 -- '_' --> q900
+  q77 -- ASCII_0x61..0x6C --> q900
+  q77 -- 'm' --> q78
+  q77 -- ASCII_0x6E..0x7A --> q900
+  q78 -- DIGIT --> q900
+  q78 -- UPPERCASE_LETTER --> q900
+  q78 -- '_' --> q900
+  q78 -- ASCII_0x61..0x74 --> q900
+  q78 -- 'u' --> q79
+  q78 -- ASCII_0x76..0x7A --> q900
+  q79 -- DIGIT --> q900
+  q79 -- UPPERCASE_LETTER --> q900
+  q79 -- '_' --> q900
+  q79 -- ASCII_0x61..0x67 --> q900
+  q79 -- 'h' --> q80
+  q79 -- ASCII_0x69..0x7A --> q900
+  q80 -- DIGIT --> q900
+  q80 -- UPPERCASE_LETTER --> q900
+  q80 -- '_' --> q900
+  q80 -- 'a' --> q81
+  q80 -- ASCII_0x62..0x7A --> q900
+  q81 -- DIGIT --> q900
+  q81 -- UPPERCASE_LETTER --> q900
+  q81 -- '_' --> q900
+  q81 -- LOWERCASE_LETTER --> q900
+  q82 -- DIGIT --> q900
+  q82 -- ASCII_0x41..0x44 --> q900
+  q82 -- 'E' --> q83
+  q82 -- ASCII_0x46..0x5A --> q900
+  q82 -- '_' --> q900
+  q82 -- LOWERCASE_LETTER --> q900
+  q83 -- DIGIT --> q900
+  q83 -- ASCII_0x41..0x52 --> q900
+  q83 -- 'S' --> q84
+  q83 -- ASCII_0x54..0x5A --> q900
+  q83 -- '_' --> q900
+  q83 -- LOWERCASE_LETTER --> q900
+  q84 -- DIGIT --> q900
+  q84 -- ASCII_0x41..0x48 --> q900
+  q84 -- 'I' --> q85
+  q84 -- ASCII_0x4A..0x5A --> q900
+  q84 -- '_' --> q900
+  q84 -- LOWERCASE_LETTER --> q900
+  q85 -- DIGIT --> q900
+  q85 -- 'A' --> q900
+  q85 -- 'B' --> q86
+  q85 -- ASCII_0x43..0x5A --> q900
+  q85 -- '_' --> q900
+  q85 -- LOWERCASE_LETTER --> q900
+  q86 -- DIGIT --> q900
+  q86 -- ASCII_0x41..0x4E --> q900
+  q86 -- 'O' --> q87
+  q86 -- ASCII_0x50..0x5A --> q900
+  q86 -- '_' --> q900
+  q86 -- LOWERCASE_LETTER --> q900
+  q87 -- DIGIT --> q900
+  q87 -- UPPERCASE_LETTER --> q900
+  q87 -- '_' --> q900
+  q87 -- LOWERCASE_LETTER --> q900
+  q88 -- DIGIT --> q900
+  q88 -- UPPERCASE_LETTER --> q900
+  q88 -- '_' --> q900
+  q88 -- 'a' --> q89
+  q88 -- ASCII_0x62..0x68 --> q900
+  q88 -- 'i' --> q105
+  q88 -- ASCII_0x6A..0x7A --> q900
+  q89 -- DIGIT --> q900
+  q89 -- UPPERCASE_LETTER --> q900
+  q89 -- '_' --> q900
+  q89 -- ASCII_0x61..0x66 --> q900
+  q89 -- 'g' --> q90
+  q89 -- ASCII_0x68..0x7A --> q900
+  q90 -- DIGIT --> q900
+  q90 -- UPPERCASE_LETTER --> q900
+  q90 -- '_' --> q900
+  q90 -- ASCII_0x61..0x63 --> q900
+  q90 -- 'd' --> q91
+  q90 -- ASCII_0x65..0x7A --> q900
+  q91 -- DIGIT --> q900
+  q91 -- UPPERCASE_LETTER --> q900
+  q91 -- '_' --> q900
+  q91 -- 'a' --> q92
+  q91 -- ASCII_0x62..0x7A --> q900
+  q92 -- DIGIT --> q900
+  q92 -- UPPERCASE_LETTER --> q900
+  q92 -- '_' --> q900
+  q92 -- ASCII_0x61..0x66 --> q900
+  q92 -- 'g' --> q93
+  q92 -- ASCII_0x68..0x7A --> q900
+  q93 -- DIGIT --> q900
+  q93 -- UPPERCASE_LETTER --> q900
+  q93 -- '_' --> q900
+  q93 -- LOWERCASE_LETTER --> q900
+  q94 -- DIGIT --> q900
+  q94 -- UPPERCASE_LETTER --> q900
+  q94 -- '_' --> q900
+  q94 -- 'a' --> q95
+  q94 -- ASCII_0x62..0x7A --> q900
+  q95 -- DIGIT --> q900
+  q95 -- UPPERCASE_LETTER --> q900
+  q95 -- '_' --> q900
+  q95 -- ASCII_0x61..0x76 --> q900
+  q95 -- 'w' --> q96
+  q95 -- 'x' --> q900
+  q95 -- 'y' --> q113
+  q95 -- 'z' --> q900
+  q96 -- DIGIT --> q900
+  q96 -- UPPERCASE_LETTER --> q900
+  q96 -- '_' --> q900
+  q96 -- 'a' --> q97
+  q96 -- ASCII_0x62..0x7A --> q900
+  q97 -- DIGIT --> q900
+  q97 -- UPPERCASE_LETTER --> q900
+  q97 -- '_' --> q900
+  q97 -- ASCII_0x61..0x72 --> q900
+  q97 -- 's' --> q98
+  q97 -- ASCII_0x74..0x7A --> q900
+  q98 -- DIGIT --> q900
+  q98 -- UPPERCASE_LETTER --> q900
+  q98 -- '_' --> q900
+  q98 -- LOWERCASE_LETTER --> q900
+  q99 -- DIGIT --> q900
+  q99 -- UPPERCASE_LETTER --> q900
+  q99 -- '_' --> q900
+  q99 -- ASCII_0x61..0x6B --> q900
+  q99 -- 'l' --> q100
+  q99 -- ASCII_0x6D..0x7A --> q900
+  q100 -- DIGIT --> q900
+  q100 -- UPPERCASE_LETTER --> q900
+  q100 -- '_' --> q900
+  q100 -- ASCII_0x61..0x6A --> q900
+  q100 -- 'k' --> q101
+  q100 -- ASCII_0x6C..0x7A --> q900
+  q101 -- DIGIT --> q900
+  q101 -- UPPERCASE_LETTER --> q900
+  q101 -- '_' --> q900
+  q101 -- ASCII_0x61..0x74 --> q900
+  q101 -- 'u' --> q102
+  q101 -- ASCII_0x76..0x7A --> q900
+  q102 -- DIGIT --> q900
+  q102 -- UPPERCASE_LETTER --> q900
+  q102 -- '_' --> q900
+  q102 -- ASCII_0x61..0x6B --> q900
+  q102 -- 'l' --> q103
+  q102 -- ASCII_0x6D..0x7A --> q900
+  q103 -- DIGIT --> q900
+  q103 -- UPPERCASE_LETTER --> q900
+  q103 -- '_' --> q900
+  q103 -- 'a' --> q104
+  q103 -- ASCII_0x62..0x7A --> q900
+  q104 -- DIGIT --> q900
+  q104 -- UPPERCASE_LETTER --> q900
+  q104 -- '_' --> q900
+  q104 -- LOWERCASE_LETTER --> q900
+  q105 -- DIGIT --> q900
+  q105 -- UPPERCASE_LETTER --> q900
+  q105 -- '_' --> q900
+  q105 -- ASCII_0x61..0x72 --> q900
+  q105 -- 's' --> q106
+  q105 -- ASCII_0x74..0x7A --> q900
+  q106 -- DIGIT --> q900
+  q106 -- UPPERCASE_LETTER --> q900
+  q106 -- '_' --> q900
+  q106 -- ASCII_0x61..0x6A --> q900
+  q106 -- 'k' --> q107
+  q106 -- ASCII_0x6C..0x7A --> q900
+  q107 -- DIGIT --> q900
+  q107 -- UPPERCASE_LETTER --> q900
+  q107 -- '_' --> q900
+  q107 -- ASCII_0x61..0x76 --> q900
+  q107 -- 'w' --> q108
+  q107 -- ASCII_0x78..0x7A --> q900
+  q108 -- DIGIT --> q900
+  q108 -- UPPERCASE_LETTER --> q900
+  q108 -- '_' --> q900
+  q108 -- ASCII_0x61..0x64 --> q900
+  q108 -- 'e' --> q109
+  q108 -- ASCII_0x66..0x7A --> q900
+  q109 -- DIGIT --> q900
+  q109 -- UPPERCASE_LETTER --> q900
+  q109 -- '_' --> q900
+  q109 -- ASCII_0x61..0x6D --> q900
+  q109 -- 'n' --> q110
+  q109 -- ASCII_0x6F..0x7A --> q900
+  q110 -- DIGIT --> q900
+  q110 -- UPPERCASE_LETTER --> q900
+  q110 -- '_' --> q900
+  q110 -- ASCII_0x61..0x73 --> q900
+  q110 -- 't' --> q111
+  q110 -- ASCII_0x75..0x7A --> q900
+  q111 -- DIGIT --> q900
+  q111 -- UPPERCASE_LETTER --> q900
+  q111 -- '_' --> q900
+  q111 -- ASCII_0x61..0x6E --> q900
+  q111 -- 'o' --> q112
+  q111 -- ASCII_0x70..0x7A --> q900
+  q112 -- DIGIT --> q900
+  q112 -- UPPERCASE_LETTER --> q900
+  q112 -- '_' --> q900
+  q112 -- LOWERCASE_LETTER --> q900
+  q113 -- DIGIT --> q900
+  q113 -- UPPERCASE_LETTER --> q900
+  q113 -- '_' --> q900
+  q113 -- 'a' --> q114
+  q113 -- ASCII_0x62..0x7A --> q900
+  q114 -- DIGIT --> q900
+  q114 -- UPPERCASE_LETTER --> q900
+  q114 -- '_' --> q900
+  q114 -- ASCII_0x61..0x71 --> q900
+  q114 -- 'r' --> q115
+  q114 -- ASCII_0x73..0x7A --> q900
+  q115 -- DIGIT --> q900
+  q115 -- UPPERCASE_LETTER --> q900
+  q115 -- '_' --> q900
+  q115 -- 'a' --> q116
+  q115 -- ASCII_0x62..0x7A --> q900
+  q116 -- DIGIT --> q900
+  q116 -- UPPERCASE_LETTER --> q900
+  q116 -- '_' --> q900
+  q116 -- ASCII_0x61..0x6D --> q900
+  q116 -- 'n' --> q117
+  q116 -- ASCII_0x6F..0x7A --> q900
+  q117 -- DIGIT --> q900
+  q117 -- UPPERCASE_LETTER --> q900
+  q117 -- '_' --> q900
+  q117 -- LOWERCASE_LETTER --> q900
+  q118 -- DIGIT --> q900
+  q118 -- UPPERCASE_LETTER --> q900
+  q118 -- '_' --> q900
+  q118 -- ASCII_0x61..0x6C --> q900
+  q118 -- 'm' --> q119
+  q118 -- ASCII_0x6E..0x7A --> q900
+  q119 -- DIGIT --> q900
+  q119 -- UPPERCASE_LETTER --> q900
+  q119 -- '_' --> q900
+  q119 -- 'a' --> q900
+  q119 -- 'b' --> q120
+  q119 -- ASCII_0x63..0x7A --> q900
+  q120 -- DIGIT --> q900
+  q120 -- UPPERCASE_LETTER --> q900
+  q120 -- '_' --> q900
+  q120 -- 'a' --> q121
+  q120 -- ASCII_0x62..0x7A --> q900
+  q121 -- DIGIT --> q900
+  q121 -- UPPERCASE_LETTER --> q900
+  q121 -- '_' --> q900
+  q121 -- ASCII_0x61..0x66 --> q900
+  q121 -- 'g' --> q122
+  q121 -- ASCII_0x68..0x7A --> q900
+  q122 -- DIGIT --> q900
+  q122 -- UPPERCASE_LETTER --> q900
+  q122 -- '_' --> q900
+  q122 -- LOWERCASE_LETTER --> q900
+  q123 -- DIGIT --> q900
+  q123 -- UPPERCASE_LETTER --> q900
+  q123 -- '_' --> q900
+  q123 -- 'a' --> q155
+  q123 -- ASCII_0x62..0x68 --> q900
+  q123 -- 'i' --> q124
+  q123 -- ASCII_0x6A..0x7A --> q900
+  q124 -- DIGIT --> q900
+  q124 -- UPPERCASE_LETTER --> q900
+  q124 -- '_' --> q900
+  q124 -- ASCII_0x61..0x6D --> q900
+  q124 -- 'n' --> q125
+  q124 -- ASCII_0x6F..0x7A --> q900
+  q125 -- DIGIT --> q900
+  q125 -- UPPERCASE_LETTER --> q900
+  q125 -- '_' --> q900
+  q125 -- ASCII_0x61..0x68 --> q900
+  q125 -- 'i' --> q126
+  q125 -- ASCII_0x6A..0x7A --> q900
+  q126 -- DIGIT --> q900
+  q126 -- UPPERCASE_LETTER --> q900
+  q126 -- '_' --> q900
+  q126 -- ASCII_0x61..0x72 --> q900
+  q126 -- 's' --> q127
+  q126 -- ASCII_0x74..0x7A --> q900
+  q127 -- DIGIT --> q900
+  q127 -- UPPERCASE_LETTER --> q900
+  q127 -- '_' --> q900
+  q127 -- ASCII_0x61..0x68 --> q900
+  q127 -- 'i' --> q128
+  q127 -- ASCII_0x6A..0x7A --> q900
+  q128 -- DIGIT --> q900
+  q128 -- UPPERCASE_LETTER --> q900
+  q128 -- '_' --> q900
+  q128 -- ASCII_0x61..0x6D --> q900
+  q128 -- 'n' --> q129
+  q128 -- ASCII_0x6F..0x7A --> q900
+  q129 -- DIGIT --> q900
+  q129 -- UPPERCASE_LETTER --> q900
+  q129 -- '_' --> q900
+  q129 -- LOWERCASE_LETTER --> q900
+  q130 -- DIGIT --> q900
+  q130 -- UPPERCASE_LETTER --> q900
+  q130 -- '_' --> q900
+  q130 -- 'a' --> q131
+  q130 -- ASCII_0x62..0x7A --> q900
+  q131 -- DIGIT --> q900
+  q131 -- UPPERCASE_LETTER --> q900
+  q131 -- '_' --> q900
+  q131 -- ASCII_0x61..0x73 --> q900
+  q131 -- 't' --> q132
+  q131 -- ASCII_0x75..0x7A --> q900
+  q132 -- DIGIT --> q900
+  q132 -- UPPERCASE_LETTER --> q900
+  q132 -- '_' --> q900
+  q132 -- ASCII_0x61..0x68 --> q900
+  q132 -- 'i' --> q133
+  q132 -- ASCII_0x6A..0x7A --> q900
+  q133 -- DIGIT --> q900
+  q133 -- UPPERCASE_LETTER --> q900
+  q133 -- '_' --> q900
+  q133 -- 'a' --> q134
+  q133 -- ASCII_0x62..0x7A --> q900
+  q134 -- DIGIT --> q900
+  q134 -- UPPERCASE_LETTER --> q900
+  q134 -- '_' --> q900
+  q134 -- ASCII_0x61..0x6D --> q900
+  q134 -- 'n' --> q135
+  q134 -- ASCII_0x6F..0x7A --> q900
+  q135 -- DIGIT --> q900
+  q135 -- UPPERCASE_LETTER --> q900
+  q135 -- '_' --> q900
+  q135 -- LOWERCASE_LETTER --> q900
+  q136 -- DIGIT --> q900
+  q136 -- ASCII_0x41..0x51 --> q900
+  q136 -- 'R' --> q137
+  q136 -- ASCII_0x53..0x5A --> q900
+  q136 -- '_' --> q900
+  q136 -- LOWERCASE_LETTER --> q900
+  q137 -- DIGIT --> q900
+  q137 -- ASCII_0x41..0x43 --> q900
+  q137 -- 'D' --> q138
+  q137 -- ASCII_0x45..0x5A --> q900
+  q137 -- '_' --> q900
+  q137 -- LOWERCASE_LETTER --> q900
+  q138 -- DIGIT --> q900
+  q138 -- ASCII_0x41..0x44 --> q900
+  q138 -- 'E' --> q139
+  q138 -- ASCII_0x46..0x5A --> q900
+  q138 -- '_' --> q900
+  q138 -- LOWERCASE_LETTER --> q900
+  q139 -- DIGIT --> q900
+  q139 -- ASCII_0x41..0x51 --> q900
+  q139 -- 'R' --> q140
+  q139 -- ASCII_0x53..0x5A --> q900
+  q139 -- '_' --> q900
+  q139 -- LOWERCASE_LETTER --> q900
+  q140 -- DIGIT --> q900
+  q140 -- UPPERCASE_LETTER --> q900
+  q140 -- '_' --> q900
+  q140 -- LOWERCASE_LETTER --> q900
+  q141 -- DIGIT --> q900
+  q141 -- ASCII_0x41..0x53 --> q900
+  q141 -- 'T' --> q142
+  q141 -- ASCII_0x55..0x5A --> q900
+  q141 -- '_' --> q900
+  q141 -- LOWERCASE_LETTER --> q900
+  q142 -- DIGIT --> q900
+  q142 -- ASCII_0x41..0x4E --> q900
+  q142 -- 'O' --> q143
+  q142 -- ASCII_0x50..0x5A --> q900
+  q142 -- '_' --> q900
+  q142 -- LOWERCASE_LETTER --> q900
+  q143 -- DIGIT --> q900
+  q143 -- UPPERCASE_LETTER --> q900
+  q143 -- '_' --> q900
+  q143 -- LOWERCASE_LETTER --> q900
+  q144 -- DIGIT --> q900
+  q144 -- 'A' --> q900
+  q144 -- 'B' --> q175
+  q144 -- ASCII_0x43..0x48 --> q900
+  q144 -- 'I' --> q145
+  q144 -- 'J' --> q900
+  q144 -- 'K' --> q185
+  q144 -- ASCII_0x4C..0x4D --> q900
+  q144 -- 'N' --> q179
+  q144 -- ASCII_0x4F..0x5A --> q900
+  q144 -- '_' --> q900
+  q144 -- LOWERCASE_LETTER --> q900
+  q145 -- DIGIT --> q900
+  q145 -- ASCII_0x41..0x4D --> q900
+  q145 -- 'N' --> q146
+  q145 -- ASCII_0x4F..0x5A --> q900
+  q145 -- '_' --> q900
+  q145 -- LOWERCASE_LETTER --> q900
+  q146 -- DIGIT --> q900
+  q146 -- UPPERCASE_LETTER --> q900
+  q146 -- '_' --> q900
+  q146 -- LOWERCASE_LETTER --> q900
+  q147 -- DIGIT --> q900
+  q147 -- ASCII_0x41..0x52 --> q900
+  q147 -- 'S' --> q202
+  q147 -- ASCII_0x54..0x58 --> q900
+  q147 -- 'Y' --> q148
+  q147 -- 'Z' --> q900
+  q147 -- '_' --> q900
+  q147 -- LOWERCASE_LETTER --> q900
+  q148 -- DIGIT --> q900
+  q148 -- 'A' --> q149
+  q148 -- ASCII_0x42..0x5A --> q900
+  q148 -- '_' --> q900
+  q148 -- LOWERCASE_LETTER --> q900
+  q149 -- DIGIT --> q900
+  q149 -- ASCII_0x41..0x43 --> q900
+  q149 -- 'D' --> q150
+  q149 -- ASCII_0x45..0x5A --> q900
+  q149 -- '_' --> q900
+  q149 -- LOWERCASE_LETTER --> q900
+  q150 -- DIGIT --> q900
+  q150 -- UPPERCASE_LETTER --> q900
+  q150 -- '_' --> q900
+  q150 -- LOWERCASE_LETTER --> q900
+  q151 -- DIGIT --> q900
+  q151 -- UPPERCASE_LETTER --> q900
+  q151 -- '_' --> q900
+  q151 -- ASCII_0x61..0x6E --> q900
+  q151 -- 'o' --> q152
+  q151 -- ASCII_0x70..0x7A --> q900
+  q152 -- DIGIT --> q900
+  q152 -- UPPERCASE_LETTER --> q900
+  q152 -- '_' --> q900
+  q152 -- LOWERCASE_LETTER --> q900
+  q153 -- DIGIT --> q900
+  q153 -- UPPERCASE_LETTER --> q900
+  q153 -- '_' --> q900
+  q153 -- 'a' --> q154
+  q153 -- ASCII_0x62..0x66 --> q900
+  q153 -- 'g' --> q162
+  q153 -- 'h' --> q900
+  q153 -- 'i' --> q166
+  q153 -- ASCII_0x6A..0x7A --> q900
+  q154 -- DIGIT --> q900
+  q154 -- UPPERCASE_LETTER --> q900
+  q154 -- '_' --> q900
+  q154 -- ASCII_0x61..0x6D --> q900
+  q154 -- 'n' --> q160
+  q154 -- ASCII_0x6F..0x7A --> q900
+  q155 -- DIGIT --> q900
+  q155 -- UPPERCASE_LETTER --> q900
+  q155 -- '_' --> q900
+  q155 -- ASCII_0x61..0x6D --> q900
+  q155 -- 'n' --> q156
+  q155 -- ASCII_0x6F..0x7A --> q900
+  q156 -- DIGIT --> q900
+  q156 -- UPPERCASE_LETTER --> q900
+  q156 -- '_' --> q900
+  q156 -- ASCII_0x61..0x66 --> q900
+  q156 -- 'g' --> q157
+  q156 -- ASCII_0x68..0x7A --> q900
+  q157 -- DIGIT --> q900
+  q157 -- UPPERCASE_LETTER --> q900
+  q157 -- '_' --> q900
+  q157 -- LOWERCASE_LETTER --> q900
+  q158 -- DIGIT --> q900
+  q158 -- UPPERCASE_LETTER --> q900
+  q158 -- '_' --> q900
+  q158 -- ASCII_0x61..0x6D --> q900
+  q158 -- 'n' --> q163
+  q158 -- ASCII_0x6F..0x73 --> q900
+  q158 -- 't' --> q159
+  q158 -- ASCII_0x75..0x78 --> q900
+  q158 -- 'y' --> q165
+  q158 -- 'z' --> q900
+  q159 -- DIGIT --> q900
+  q159 -- UPPERCASE_LETTER --> q900
+  q159 -- '_' --> q900
+  q159 -- LOWERCASE_LETTER --> q900
+  q160 -- DIGIT --> q900
+  q160 -- UPPERCASE_LETTER --> q900
+  q160 -- '_' --> q900
+  q160 -- ASCII_0x61..0x66 --> q900
+  q160 -- 'g' --> q161
+  q160 -- ASCII_0x68..0x7A --> q900
+  q161 -- DIGIT --> q900
+  q161 -- UPPERCASE_LETTER --> q900
+  q161 -- '_' --> q900
+  q161 -- LOWERCASE_LETTER --> q900
+  q162 -- DIGIT --> q900
+  q162 -- UPPERCASE_LETTER --> q900
+  q162 -- '_' --> q900
+  q162 -- 'a' --> q172
+  q162 -- ASCII_0x62..0x7A --> q900
+  q163 -- DIGIT --> q900
+  q163 -- UPPERCASE_LETTER --> q900
+  q163 -- '_' --> q900
+  q163 -- ASCII_0x61..0x66 --> q900
+  q163 -- 'g' --> q164
+  q163 -- ASCII_0x68..0x7A --> q900
+  q164 -- DIGIT --> q900
+  q164 -- UPPERCASE_LETTER --> q900
+  q164 -- '_' --> q900
+  q164 -- LOWERCASE_LETTER --> q900
+  q165 -- DIGIT --> q900
+  q165 -- UPPERCASE_LETTER --> q900
+  q165 -- '_' --> q900
+  q165 -- LOWERCASE_LETTER --> q900
+  q166 -- DIGIT --> q900
+  q166 -- UPPERCASE_LETTER --> q900
+  q166 -- '_' --> q900
+  q166 -- ASCII_0x61..0x73 --> q900
+  q166 -- 't' --> q167
+  q166 -- ASCII_0x75..0x7A --> q900
+  q167 -- DIGIT --> q900
+  q167 -- UPPERCASE_LETTER --> q900
+  q167 -- '_' --> q900
+  q167 -- ASCII_0x61..0x6E --> q900
+  q167 -- 'o' --> q168
+  q167 -- ASCII_0x70..0x7A --> q900
+  q168 -- DIGIT --> q900
+  q168 -- UPPERCASE_LETTER --> q900
+  q168 -- '_' --> q900
+  q168 -- LOWERCASE_LETTER --> q900
+  q169 -- DIGIT --> q900
+  q169 -- UPPERCASE_LETTER --> q900
+  q169 -- '_' --> q900
+  q169 -- ASCII_0x61..0x6F --> q900
+  q169 -- 'p' --> q170
+  q169 -- ASCII_0x71..0x7A --> q900
+  q170 -- DIGIT --> q900
+  q170 -- UPPERCASE_LETTER --> q900
+  q170 -- '_' --> q900
+  q170 -- ASCII_0x61..0x6E --> q900
+  q170 -- 'o' --> q171
+  q170 -- ASCII_0x70..0x7A --> q900
+  q171 -- DIGIT --> q900
+  q171 -- UPPERCASE_LETTER --> q900
+  q171 -- '_' --> q900
+  q171 -- LOWERCASE_LETTER --> q900
+  q172 -- DIGIT --> q900
+  q172 -- UPPERCASE_LETTER --> q900
+  q172 -- '_' --> q900
+  q172 -- ASCII_0x61..0x6D --> q900
+  q172 -- 'n' --> q173
+  q172 -- ASCII_0x6F..0x7A --> q900
+  q173 -- DIGIT --> q900
+  q173 -- UPPERCASE_LETTER --> q900
+  q173 -- '_' --> q900
+  q173 -- ASCII_0x61..0x68 --> q900
+  q173 -- 'i' --> q174
+  q173 -- ASCII_0x6A..0x7A --> q900
+  q174 -- DIGIT --> q900
+  q174 -- UPPERCASE_LETTER --> q900
+  q174 -- '_' --> q900
+  q174 -- LOWERCASE_LETTER --> q900
+  q175 -- DIGIT --> q900
+  q175 -- 'A' --> q176
+  q175 -- ASCII_0x42..0x5A --> q900
+  q175 -- '_' --> q900
+  q175 -- LOWERCASE_LETTER --> q900
+  q176 -- DIGIT --> q900
+  q176 -- ASCII_0x41..0x4D --> q900
+  q176 -- 'N' --> q177
+  q176 -- ASCII_0x4F..0x5A --> q900
+  q176 -- '_' --> q900
+  q176 -- LOWERCASE_LETTER --> q900
+  q177 -- DIGIT --> q900
+  q177 -- ASCII_0x41..0x46 --> q900
+  q177 -- 'G' --> q178
+  q177 -- ASCII_0x48..0x5A --> q900
+  q177 -- '_' --> q900
+  q177 -- LOWERCASE_LETTER --> q900
+  q178 -- DIGIT --> q900
+  q178 -- UPPERCASE_LETTER --> q900
+  q178 -- '_' --> q900
+  q178 -- LOWERCASE_LETTER --> q900
+  q179 -- DIGIT --> q900
+  q179 -- ASCII_0x41..0x46 --> q900
+  q179 -- 'G' --> q180
+  q179 -- ASCII_0x48..0x5A --> q900
+  q179 -- '_' --> q900
+  q179 -- LOWERCASE_LETTER --> q900
+  q180 -- DIGIT --> q900
+  q180 -- ASCII_0x41..0x46 --> q900
+  q180 -- 'G' --> q181
+  q180 -- ASCII_0x48..0x5A --> q900
+  q180 -- '_' --> q900
+  q180 -- LOWERCASE_LETTER --> q900
+  q181 -- DIGIT --> q900
+  q181 -- 'A' --> q182
+  q181 -- ASCII_0x42..0x5A --> q900
+  q181 -- '_' --> q900
+  q181 -- LOWERCASE_LETTER --> q900
+  q182 -- DIGIT --> q900
+  q182 -- ASCII_0x41..0x4D --> q900
+  q182 -- 'N' --> q183
+  q182 -- ASCII_0x4F..0x5A --> q900
+  q182 -- '_' --> q900
+  q182 -- LOWERCASE_LETTER --> q900
+  q183 -- DIGIT --> q900
+  q183 -- ASCII_0x41..0x46 --> q900
+  q183 -- 'G' --> q184
+  q183 -- ASCII_0x48..0x5A --> q900
+  q183 -- '_' --> q900
+  q183 -- LOWERCASE_LETTER --> q900
+  q184 -- DIGIT --> q900
+  q184 -- UPPERCASE_LETTER --> q900
+  q184 -- '_' --> q900
+  q184 -- LOWERCASE_LETTER --> q900
+  q185 -- DIGIT --> q900
+  q185 -- 'A' --> q900
+  q185 -- 'B' --> q186
+  q185 -- ASCII_0x43..0x5A --> q900
+  q185 -- '_' --> q900
+  q185 -- LOWERCASE_LETTER --> q900
+  q186 -- DIGIT --> q900
+  q186 -- 'A' --> q187
+  q186 -- ASCII_0x42..0x5A --> q900
+  q186 -- '_' --> q900
+  q186 -- LOWERCASE_LETTER --> q900
+  q187 -- DIGIT --> q900
+  q187 -- ASCII_0x41..0x4D --> q900
+  q187 -- 'N' --> q188
+  q187 -- ASCII_0x4F..0x5A --> q900
+  q187 -- '_' --> q900
+  q187 -- LOWERCASE_LETTER --> q900
+  q188 -- DIGIT --> q900
+  q188 -- ASCII_0x41..0x46 --> q900
+  q188 -- 'G' --> q189
+  q188 -- ASCII_0x48..0x5A --> q900
+  q188 -- '_' --> q900
+  q188 -- LOWERCASE_LETTER --> q900
+  q189 -- DIGIT --> q900
+  q189 -- UPPERCASE_LETTER --> q900
+  q189 -- '_' --> q900
+  q189 -- LOWERCASE_LETTER --> q900
+  q190 -- DIGIT --> q900
+  q190 -- 'A' --> q191
+  q190 -- ASCII_0x42..0x48 --> q900
+  q190 -- 'I' --> q197
+  q190 -- ASCII_0x4A..0x5A --> q900
+  q190 -- '_' --> q900
+  q190 -- LOWERCASE_LETTER --> q900
+  q191 -- DIGIT --> q900
+  q191 -- ASCII_0x41..0x51 --> q900
+  q191 -- 'R' --> q192
+  q191 -- ASCII_0x53..0x5A --> q900
+  q191 -- '_' --> q900
+  q191 -- LOWERCASE_LETTER --> q900
+  q192 -- DIGIT --> q900
+  q192 -- 'A' --> q193
+  q192 -- ASCII_0x42..0x5A --> q900
+  q192 -- '_' --> q900
+  q192 -- LOWERCASE_LETTER --> q900
+  q193 -- DIGIT --> q900
+  q193 -- UPPERCASE_LETTER --> q900
+  q193 -- '_' --> q900
+  q193 -- LOWERCASE_LETTER --> q900
+  q194 -- DIGIT --> q900
+  q194 -- 'A' --> q900
+  q194 -- 'B' --> q195
+  q194 -- ASCII_0x43..0x5A --> q900
+  q194 -- '_' --> q900
+  q194 -- LOWERCASE_LETTER --> q900
+  q195 -- DIGIT --> q900
+  q195 -- 'A' --> q196
+  q195 -- ASCII_0x42..0x5A --> q900
+  q195 -- '_' --> q900
+  q195 -- LOWERCASE_LETTER --> q900
+  q196 -- DIGIT --> q900
+  q196 -- UPPERCASE_LETTER --> q900
+  q196 -- '_' --> q900
+  q196 -- LOWERCASE_LETTER --> q900
+  q197 -- DIGIT --> q900
+  q197 -- ASCII_0x41..0x4B --> q900
+  q197 -- 'L' --> q198
+  q197 -- ASCII_0x4D..0x5A --> q900
+  q197 -- '_' --> q900
+  q197 -- LOWERCASE_LETTER --> q900
+  q198 -- DIGIT --> q900
+  q198 -- ASCII_0x41..0x48 --> q900
+  q198 -- 'I' --> q199
+  q198 -- ASCII_0x4A..0x5A --> q900
+  q198 -- '_' --> q900
+  q198 -- LOWERCASE_LETTER --> q900
+  q199 -- DIGIT --> q900
+  q199 -- UPPERCASE_LETTER --> q900
+  q199 -- '_' --> q900
+  q199 -- LOWERCASE_LETTER --> q900
+  q200 -- DIGIT --> q900
+  q200 -- ASCII_0x41..0x4E --> q900
+  q200 -- 'O' --> q201
+  q200 -- ASCII_0x50..0x5A --> q900
+  q200 -- '_' --> q900
+  q200 -- LOWERCASE_LETTER --> q900
+  q201 -- DIGIT --> q900
+  q201 -- UPPERCASE_LETTER --> q900
+  q201 -- '_' --> q900
+  q201 -- LOWERCASE_LETTER --> q900
+  q202 -- DIGIT --> q900
+  q202 -- 'A' --> q203
+  q202 -- ASCII_0x42..0x5A --> q900
+  q202 -- '_' --> q900
+  q202 -- LOWERCASE_LETTER --> q900
+  q203 -- DIGIT --> q900
+  q203 -- UPPERCASE_LETTER --> q900
+  q203 -- '_' --> q900
+  q203 -- LOWERCASE_LETTER --> q900
+  q900 -- DIGIT --> q900
+  q900 -- UPPERCASE_LETTER --> q900
+  q900 -- '_' --> q900
+  q900 -- LOWERCASE_LETTER --> q900
+  q901 -- '.' --> q902
+  q901 -- DIGIT --> q901
+  q902 -- DIGIT --> q902
+  q903 -- ASCII_0x00..0x21 --> q903
+  q903 -- '"' --> q907
+  q903 -- ASCII_0x23..0x7F --> q903
+  q903 -- CLASS_ANY --> q903
+  q904 -- ASCII_0x00..0x7F --> q904
+  q904 -- CLASS_ANY --> q904
+  q906 -- ASCII_0x00..0x26 --> q906
+  q906 -- '\'' --> q908
+  q906 -- ASCII_0x28..0x7F --> q906
+  q906 -- CLASS_ANY --> q906
+  q934 -- '=' --> q935
+  q936 -- '=' --> q937
+  q938 -- '=' --> q939
+  q940 -- '=' --> q941
+  q942 -- '&' --> q943
+  q944 -- '|' --> q945
+
+ACCEPTING STATES
+=================
+  q5 -> TOKEN_KW_LETRA (KEYWORD)
+  q11 -> TOKEN_KW_SALITA (KEYWORD)
+  q14 -> TOKEN_KW_BUO (KEYWORD)
+  q20 -> TOKEN_KW_NUMERO (KEYWORD)
+  q25 -> TOKEN_KW_KUNDI (KEYWORD)
+  q29 -> TOKEN_KW_KUNDISYON (KEYWORD)
+  q30 -> TOKEN_KW_KUNG (KEYWORD)
+  q34 -> TOKEN_KW_ULIT (KEYWORD)
+  q39 -> TOKEN_KW_HINTO (KEYWORD)
+  q44 -> TOKEN_KW_TULOY (KEYWORD)
+  q48 -> TOKEN_KW_WALA (KEYWORD)
+  q51 -> TOKEN_RES_TAMA (RESERVED_WORD)
+  q55 -> TOKEN_RES_MALI (RESERVED_WORD)
+  q62 -> TOKEN_RES_KATUMBAS (RESERVED_WORD)
+  q64 -> TOKEN_RES_ULAM (BUILT_IN_OBJECT)
+  q70 -> TOKEN_RES_ilagay (BUILT_IN_METHOD)
+  q75 -> TOKEN_RES_meron (BUILT_IN_METHOD)
+  q81 -> TOKEN_RES_kumuha (BUILT_IN_METHOD)
+  q87 -> TOKEN_RES_RESIBO (BUILT_IN_OBJECT)
+  q93 -> TOKEN_RES_dagdag (BUILT_IN_METHOD)
+  q98 -> TOKEN_RES_bawas (BUILT_IN_METHOD)
+  q104 -> TOKEN_RES_kalkula (BUILT_IN_METHOD)
+  q112 -> TOKEN_RES_diskwento (BUILT_IN_METHOD)
+  q117 -> TOKEN_RES_bayaran (BUILT_IN_METHOD)
+  q122 -> TOKEN_RES_ilimbag (BUILT_IN_METHOD)
+  q129 -> TOKEN_RES_linisin (BUILT_IN_METHOD)
+  q135 -> TOKEN_RES_hatian (BUILT_IN_METHOD)
+  q140 -> TOKEN_RES_ORDER (TRANSACTION_VERB)
+  q143 -> TOKEN_RES_LUTO (TRANSACTION_VERB)
+  q146 -> TOKEN_RES_HAIN (TRANSACTION_VERB)
+  q150 -> TOKEN_RES_BAYAD (TRANSACTION_VERB)
+  q152 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q154 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q157 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q159 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q161 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q162 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q164 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q165 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q168 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q171 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q174 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  q178 -> TOKEN_KW_HABANG (KEYWORD)
+  q184 -> TOKEN_KW_HANGGANG (KEYWORD)
+  q189 -> TOKEN_KW_HAKBANG (KEYWORD)
+  q193 -> TOKEN_KW_PARA (KEYWORD)
+  q196 -> TOKEN_KW_IBA (KEYWORD)
+  q199 -> TOKEN_KW_PILI (KEYWORD)
+  q201 -> TOKEN_KW_KASO (KEYWORD)
+  q203 -> TOKEN_KW_BASA (KEYWORD)
+  q900 -> TOKEN_IDENTIFIER (IDENTIFIER)
+  q901 -> TOKEN_BUO_LITERAL (INTEGER_LITERAL)
+  q902 -> TOKEN_NUMERO_LITERAL (DECIMAL_LITERAL)
+  q907 -> TOKEN_SALITA_LITERAL (STRING_LITERAL)
+  q908 -> TOKEN_LETRA_LITERAL (CHARACTER_LITERAL)
+  q920 -> TOKEN_TERMINATOR (PUNCTUATION)
+  q921 -> TOKEN_SEPARATOR (PUNCTUATION)
+  q922 -> TOKEN_ACCESSOR (OPERATOR)
+  q923 -> TOKEN_LPAREN (DELIMITER)
+  q924 -> TOKEN_RPAREN (DELIMITER)
+  q925 -> TOKEN_LBRACE (DELIMITER)
+  q926 -> TOKEN_RBRACE (DELIMITER)
+  q927 -> TOKEN_OP_ADD (ARITHMETIC_OPERATOR)
+  q928 -> TOKEN_OP_SUB (ARITHMETIC_OPERATOR)
+  q929 -> TOKEN_OP_MUL (ARITHMETIC_OPERATOR)
+  q930 -> TOKEN_OP_DIV (ARITHMETIC_OPERATOR)
+  q931 -> TOKEN_OP_MOD (ARITHMETIC_OPERATOR)
+  q932 -> TOKEN_OP_INTDIV (ARITHMETIC_OPERATOR)
+  q933 -> TOKEN_OP_POW (ARITHMETIC_OPERATOR)
+  q934 -> TOKEN_ASSIGNMENT (OPERATOR)
+  q935 -> TOKEN_REL_EQ (RELATIONAL_OPERATOR)
+  q936 -> TOKEN_LOGIC_NOT (LOGICAL_OPERATOR)
+  q937 -> TOKEN_REL_NEQ (RELATIONAL_OPERATOR)
+  q938 -> TOKEN_REL_GT (RELATIONAL_OPERATOR)
+  q939 -> TOKEN_REL_GTE (RELATIONAL_OPERATOR)
+  q940 -> TOKEN_REL_LT (RELATIONAL_OPERATOR)
+  q941 -> TOKEN_REL_LTE (RELATIONAL_OPERATOR)
+  q943 -> TOKEN_LOGIC_AND (LOGICAL_OPERATOR)
+  q945 -> TOKEN_LOGIC_OR (LOGICAL_OPERATOR)
+
+FIXED WORD PATHS
+================
+  BASA                 -> TOKEN_KW_BASA (KEYWORD)
+  BAYAD                -> TOKEN_RES_BAYAD (TRANSACTION_VERB)
+  BUO                  -> TOKEN_KW_BUO (KEYWORD)
+  HABANG               -> TOKEN_KW_HABANG (KEYWORD)
+  HAIN                 -> TOKEN_RES_HAIN (TRANSACTION_VERB)
+  HAKBANG              -> TOKEN_KW_HAKBANG (KEYWORD)
+  HANGGANG             -> TOKEN_KW_HANGGANG (KEYWORD)
+  HINTO                -> TOKEN_KW_HINTO (KEYWORD)
+  IBA                  -> TOKEN_KW_IBA (KEYWORD)
+  KASO                 -> TOKEN_KW_KASO (KEYWORD)
+  KATUMBAS             -> TOKEN_RES_KATUMBAS (RESERVED_WORD)
+  KUNDI                -> TOKEN_KW_KUNDI (KEYWORD)
+  KUNDISYON            -> TOKEN_KW_KUNDISYON (KEYWORD)
+  KUNG                 -> TOKEN_KW_KUNG (KEYWORD)
+  LETRA                -> TOKEN_KW_LETRA (KEYWORD)
+  LUTO                 -> TOKEN_RES_LUTO (TRANSACTION_VERB)
+  MALI                 -> TOKEN_RES_MALI (RESERVED_WORD)
+  NUMERO               -> TOKEN_KW_NUMERO (KEYWORD)
+  ORDER                -> TOKEN_RES_ORDER (TRANSACTION_VERB)
+  PARA                 -> TOKEN_KW_PARA (KEYWORD)
+  PILI                 -> TOKEN_KW_PILI (KEYWORD)
+  RESIBO               -> TOKEN_RES_RESIBO (BUILT_IN_OBJECT)
+  SALITA               -> TOKEN_KW_SALITA (KEYWORD)
+  TAMA                 -> TOKEN_RES_TAMA (RESERVED_WORD)
+  TULOY                -> TOKEN_KW_TULOY (KEYWORD)
+  ULAM                 -> TOKEN_RES_ULAM (BUILT_IN_OBJECT)
+  ULIT                 -> TOKEN_KW_ULIT (KEYWORD)
+  WALA                 -> TOKEN_KW_WALA (KEYWORD)
+  ang                  -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  at                   -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  ay                   -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  bawas                -> TOKEN_RES_bawas (BUILT_IN_METHOD)
+  bayaran              -> TOKEN_RES_bayaran (BUILT_IN_METHOD)
+  dagdag               -> TOKEN_RES_dagdag (BUILT_IN_METHOD)
+  diskwento            -> TOKEN_RES_diskwento (BUILT_IN_METHOD)
+  hatian               -> TOKEN_RES_hatian (BUILT_IN_METHOD)
+  ilagay               -> TOKEN_RES_ilagay (BUILT_IN_METHOD)
+  ilimbag              -> TOKEN_RES_ilimbag (BUILT_IN_METHOD)
+  kalkula              -> TOKEN_RES_kalkula (BUILT_IN_METHOD)
+  kumuha               -> TOKEN_RES_kumuha (BUILT_IN_METHOD)
+  lang                 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  linisin              -> TOKEN_RES_linisin (BUILT_IN_METHOD)
+  meron                -> TOKEN_RES_meron (BUILT_IN_METHOD)
+  na                   -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  nang                 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  ng                   -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  ngani                -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  nito                 -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  opo                  -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+  po                   -> TOKEN_NOISE_WORD (IGNORED_NOISE_WORD)
+
+SCANNER-SPECIFIC RULES
+======================
+  ñ and Ñ are treated as identifier letters by lexer_scan().
+  @ starts a line comment; the scanner consumes through the line ending.
+  Strings end at a closing quote on the same source line; backslash does not escape it.
+  Character literals must contain exactly one character; empty and multiline forms fail.
+  A decimal point belongs to a number only when followed by a digit.
+  A digit-led word or underscore-led identifier is rejected as a lexical error.
+  Whitespace is ignored; unsupported input and invalid transitions are errors.

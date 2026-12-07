@@ -97,6 +97,12 @@ The parser reads the machine-readable token stream embedded in the generated
 
     .\parser.exe ".\Symbol Table" --trace
 
+The transition-diagram reference is independent of the input program. Normal
+lexer runs do not rewrite it. After changing lexer states or transitions,
+regenerate it explicitly with:
+
+    .\lexer.exe --generate-transition-diagram
+
 After a syntax error, the parser prompts whether to continue recovery. Use
 `--no-prompt` for non-interactive runs.
 
@@ -123,6 +129,10 @@ Run the invalid-token demonstration:
 
     ./lexer ./program_invalid.rice
 
+To regenerate the transition-diagram reference after changing lexer rules:
+
+    ./lexer --generate-transition-diagram
+
 To build and run the Recursive-Descent parser:
 
     ./lexer ./program.rice
@@ -132,7 +142,9 @@ To build and run the Recursive-Descent parser:
 The input file must have the .rice extension and contain supported
 printable ASCII text. The lexer creates or replaces a file named
 "Symbol Table" (with no file extension)
-in the current working directory.
+in the current working directory. The transition-diagram reference is also
+written there when explicitly regenerated with
+"--generate-transition-diagram".
 
 
 FINITE AUTOMATON AND TOKENIZATION

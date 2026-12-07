@@ -223,6 +223,7 @@ static void synchronize(Parser *p) {
 /* ================================================================= */
 
 /* <block> -> "{" { <statement> } "}" (Sebesta Chapter 4 while loop) */
+/* Parse the block body until its closing-brace lookahead. */
 static void parse_block(Parser *p) {
     trace_enter(p, "block");
     expect(p, TOKEN_KIND_LBRACE, "Expected '{' to begin block.");
@@ -280,6 +281,7 @@ static void parse_bayad_phase(Parser *p) {
 static void parse_declarator(Parser *p) {
     trace_enter(p, "declarator");
     expect(p, TOKEN_KIND_IDENTIFIER, "Expected identifier in declaration.");
+    /* '=' starts an initializer; ',' or '.' leaves it empty. */
     if (current(p)->kind == TOKEN_KIND_ASSIGNMENT) {
         advance(p); /* consume '=' */
         parse_expr(p);
@@ -325,6 +327,7 @@ static void parse_input_stmt(Parser *p) {
     expect(p, TOKEN_KIND_KW_BASA, "Expected 'BASA'.");
     expect(p, TOKEN_KIND_LPAREN, "Expected '(' after 'BASA'.");
     expect(p, TOKEN_KIND_IDENTIFIER, "Expected an identifier as the input target.");
+    /* A comma introduces the optional prompt expression. */
     if (current(p)->kind == TOKEN_KIND_SEPARATOR) {
         advance(p);
         parse_expr(p);
@@ -356,6 +359,7 @@ static void parse_ulam_call(Parser *p) {
         advance(p);
     }
     expect(p, TOKEN_KIND_LPAREN, "Expected '(' after method name.");
+    /* ')' selects the empty-argument form; otherwise parse arguments. */
     if (current(p)->kind != TOKEN_KIND_RPAREN) {
         parse_arg_list(p);
     }
@@ -376,6 +380,7 @@ static void parse_resibo_call(Parser *p) {
         advance(p);
     }
     expect(p, TOKEN_KIND_LPAREN, "Expected '(' after method name.");
+    /* ')' selects the empty-argument form; otherwise parse arguments. */
     if (current(p)->kind != TOKEN_KIND_RPAREN) {
         parse_arg_list(p);
     }
@@ -384,6 +389,7 @@ static void parse_resibo_call(Parser *p) {
 }
 
 /* <method_call> -> <ulam_call> | <resibo_call> */
+/* ULAM and RESIBO select their respective call productions. */
 static void parse_method_call(Parser *p) {
     trace_enter(p, "method_call");
     if (current(p)->kind == TOKEN_KIND_RES_ULAM) {
@@ -424,6 +430,7 @@ static void parse_data_stmt(Parser *p) {
 }
 
 /* <data_section> -> { <data_stmt> } */
+/* The next token selects a data statement; ORDER ends this section. */
 static void parse_data_section(Parser *p) {
     trace_enter(p, "data_section");
     /* Declarations, assignments, input, and built-in calls precede the phases. */
@@ -446,6 +453,7 @@ static void parse_data_section(Parser *p) {
 /* ================================================================= */
 
 /* <if_stmt> -> KUNG <expr> <block> [ KUNDI ( <if_stmt> | <block> ) ] */
+/* KUNDI selects the optional else branch; otherwise the if ends. */
 static void parse_if_stmt(Parser *p) {
     trace_enter(p, "if_stmt");
     expect(p, TOKEN_KIND_KW_KUNG, "Expected 'KUNG'.");
@@ -487,6 +495,7 @@ static void parse_default_clause(Parser *p) {
     trace_exit(p, "default_clause");
 }
 
+/* KASO repeats case clauses; IBA selects the optional final default. */
 static void parse_case_stmt(Parser *p) {
     trace_enter(p, "case_stmt");
     expect(p, TOKEN_KIND_KW_PILI, "Expected 'PILI'.");
@@ -500,6 +509,7 @@ static void parse_case_stmt(Parser *p) {
     while (current(p)->kind == TOKEN_KIND_KW_KASO) {
         parse_case_clause(p);
     }
+    /* IBA selects the optional default clause; '}' means none. */
     if (current(p)->kind == TOKEN_KIND_KW_IBA) {
         parse_default_clause(p);
     }
@@ -541,6 +551,7 @@ static void parse_para_loop(Parser *p) {
     parse_expr(p);
     expect(p, TOKEN_KIND_KW_HANGGANG, "Expected 'HANGGANG' after loop start.");
     parse_expr(p);
+    /* HAKBANG adds a step; '{' means the step was omitted. */
     if (current(p)->kind == TOKEN_KIND_KW_HAKBANG) {
         advance(p);
         parse_expr(p);
@@ -550,6 +561,7 @@ static void parse_para_loop(Parser *p) {
 }
 
 /* <loop_stmt> -> <while_loop> | <repeat_loop> | <para_loop> */
+/* The loop's first token selects its loop production. */
 static void parse_loop_stmt(Parser *p) {
     trace_enter(p, "loop_stmt");
     if (current(p)->kind == TOKEN_KIND_KW_HABANG) {
@@ -596,6 +608,7 @@ static void parse_null_stmt(Parser *p) {
  *
  * <statement> -> <declaration> | <assignment> | <input_stmt> | <method_stmt> | <if_stmt>
                 | <case_stmt> | <loop_stmt> | <jump_stmt> | <null_stmt> */
+/* Dispatch a statement production using its first token. */
 static void parse_statement(Parser *p) {
     trace_enter(p, "statement");
     /* The first token identifies which statement production to parse. */
@@ -635,6 +648,7 @@ static void parse_statement(Parser *p) {
 /* ================================================================= */
 
 /* <primary> -> <literal> | IDENTIFIER | <method_call> | "(" <expr> ")" */
+/* Literal, identifier, method, or parenthesis selects the primary form. */
 static void parse_primary(Parser *p) {
     trace_enter(p, "primary");
     TokenKind k = current(p)->kind;
@@ -769,6 +783,7 @@ static void parse_expr(Parser *p) {
 /* ================================================================= */
 
 /* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> [ { <statement> } ] */
+/* Start production; its required phases are parsed in fixed order. */
 static void parse_program(Parser *p) {
     trace_enter(p, "program");
     /* Parse the required phases in order, then allow optional trailing statements. */

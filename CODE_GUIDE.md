@@ -67,6 +67,7 @@ main() assembles "Symbol Table"
 | [`program_error_handling.rice`](./program_error_handling.rice) | Demonstrates lexical diagnostics, including invalid input.                                                            |
 | [`program_invalid.rice`](./program_invalid.rice)               | Demonstrates invalid tokens and symbol transitions.                                                                   |
 | `Symbol Table`                                                 | Generated token, trace, and parser-stream report.                                                                     |
+| [`LEXER_TRANSITION_DIAGRAM.txt`](./LEXER_TRANSITION_DIAGRAM.txt) | On-demand generated DFA edge list and accepting-state reference; update after lexer-rule changes.                       |
 
 ### 2.3 Source sections and key functions
 
@@ -159,7 +160,13 @@ exiting with failure.
 Word states range from `WORD_L` (`1`) through `WORD_BASA` (`203`).
 Symbol and operator states range from `SYMBOL_DOT` (`920`) through
 `SYMBOL_PIPE_PIPE` (`945`). The `accepting_states` table maps accepting
-states to token kinds and classifications.
+states to token kinds and classifications. To regenerate
+[`LEXER_TRANSITION_DIAGRAM.txt`](./LEXER_TRANSITION_DIAGRAM.txt) after changing
+the lexer rules, run `.\lexer.exe --generate-transition-diagram`. The command
+derives grouped ASCII transitions, accepting states, and fixed-word paths from
+`dfa_step()` and `accepting_states[]`; scanner-specific rules not represented
+by the DFA transition function are noted separately. Normal `.rice` runs do
+not rewrite the diagram.
 
 ### 4.2 Token categories
 
@@ -249,8 +256,16 @@ clang -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer
 | Error handling | `.\lexer.exe .\program_error_handling.rice` | Diagnostics and `INVALID` rows; exit status `1`. |
 | Invalid tokens | `.\lexer.exe .\program_invalid.rice`        | Invalid-symbol diagnostics; exit status `1`.     |
 
-The lexer requires exactly one input path. It creates or replaces
-`Symbol Table` in the current working directory.
+The lexer requires exactly one input path for lexical analysis and creates or
+replaces `Symbol Table` in the current working directory. To regenerate the
+transition-diagram reference, use:
+
+```powershell
+.\lexer.exe --generate-transition-diagram
+```
+
+This explicit command creates or replaces `LEXER_TRANSITION_DIAGRAM.txt` in
+the current working directory.
 
 ### 6.3 Run the parser
 
