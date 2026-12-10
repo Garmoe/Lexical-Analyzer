@@ -1,32 +1,77 @@
 #include "semantic.h"
 
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#define SEMANTIC_SYMBOL_TABLE_FILE "Semantic Symbol Table.txt"
+
+typedef enum {
+    VAL_UNINITIALIZED,
+    VAL_WALA,
+    VAL_BUO,
+    VAL_NUMERO,
+    VAL_SALITA,
+    VAL_LETRA,
+    VAL_KUNDISYON,
+    VAL_RUNTIME
+} ValueState;
+
+typedef struct {
+    ValueState state;
+    long long buo_val;
+    double numero_val;
+    int bool_val;
+    char str_val[256];
+} ConstValue;
+
 typedef struct SemanticSymbol {
     char name[256];
+    char scope_label[64];
     SemanticType type;
     size_t line;
     size_t column;
+    int is_used;
+    ConstValue initial_value;
+    ConstValue current_value;
     struct SemanticSymbol *next;
 } SemanticSymbol;
 
+typedef struct SymbolRecord {
+    char name[256];
+    char scope_label[64];
+    SemanticType type;
+    size_t line;
+    size_t column;
+    int is_used;
+    ConstValue initial_value;
+    ConstValue final_value;
+    struct SymbolRecord *next;
+} SymbolRecord;
+
 typedef struct SemanticScope {
+    char label[64];
     struct SemanticScope *parent;
     SemanticSymbol *symbols;
 } SemanticScope;
 
 typedef struct {
     SemanticScope *scope;
+    SymbolRecord *records_head;
+    SymbolRecord *records_tail;
     size_t error_count;
+    size_t warning_count;
+    size_t loop_depth;
+    size_t scope_counter;
     int failed;
 } Analyzer;
 
 typedef enum {
     PARAM_SALITA,
     PARAM_NUMERIC,
+    PARAM_BUO,
     PARAM_NUMERO,
     PARAM_PRINTABLE
 } ParameterType;
@@ -46,7 +91,7 @@ typedef struct {
 } MethodSignature;
 
 static const ParameterType ilagay_parameters[] = {
-    PARAM_SALITA, PARAM_NUMERIC
+    PARAM_SALITA, PARAM_NUMERO
 };
 static const ParameterType one_salita_parameter[] = {
     PARAM_SALITA
@@ -54,11 +99,11 @@ static const ParameterType one_salita_parameter[] = {
 static const ParameterType salita_numeric_parameters[] = {
     PARAM_SALITA, PARAM_NUMERIC
 };
-static const ParameterType two_numeric_parameters[] = {
-    PARAM_NUMERIC, PARAM_NUMERIC
+static const ParameterType one_buo_parameter[] = {
+    PARAM_BUO
 };
 static const ParameterType diskwento_parameters[] = {
-    PARAM_NUMERO, PARAM_NUMERIC
+    PARAM_NUMERO
 };
 static const ParameterType bayaran_parameters[] = {
     PARAM_NUMERO
@@ -70,24 +115,24 @@ static const MethodSignature method_signatures[] = {
     {"ULAM", "RES_meron", "meron", one_salita_parameter, 1, 1, 1,
      0, PARAM_PRINTABLE, TYPE_KUNDISYON, 1},
     {"ULAM", "RES_kumuha", "kumuha", one_salita_parameter, 1, 1, 1,
-     0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
+     0, PARAM_PRINTABLE, TYPE_NUMERO, 1},
     {"ULAM", "RES_bawas", "bawas", salita_numeric_parameters, 2, 2, 2,
      0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
     {"RESIBO", "RES_dagdag", "dagdag", salita_numeric_parameters, 2, 2, 2,
      0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
-    {"RESIBO", "RES_bawas", "bawas", NULL, 0, 0, 0,
-     0, PARAM_PRINTABLE, TYPE_UNKNOWN, 0},
+    {"RESIBO", "RES_bawas", "bawas", salita_numeric_parameters, 1, 1, 2,
+     0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
     {"RESIBO", "RES_kalkula", "kalkula", NULL, 0, 0, 0,
-     0, PARAM_PRINTABLE, TYPE_UNKNOWN, 0},
-    {"RESIBO", "RES_diskwento", "diskwento", diskwento_parameters, 2, 2, 2,
-     0, PARAM_PRINTABLE, TYPE_NUMERO, 1},
+     0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
+    {"RESIBO", "RES_diskwento", "diskwento", diskwento_parameters, 1, 1, 1,
+     0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
     {"RESIBO", "RES_bayaran", "bayaran", bayaran_parameters, 1, 1, 1,
      0, PARAM_PRINTABLE, TYPE_NUMERO, 1},
-    {"RESIBO", "RES_ilimbag", "ilimbag", NULL, 0, 0, (size_t)-1,
-     1, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
+    {"RESIBO", "RES_ilimbag", "ilimbag", NULL, 0, 0, 1,
+     0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
     {"RESIBO", "RES_linisin", "linisin", NULL, 0, 0, 0,
      0, PARAM_PRINTABLE, TYPE_NO_VALUE, 1},
-    {"RESIBO", "RES_hatian", "hatian", two_numeric_parameters, 2, 2, 2,
+    {"RESIBO", "RES_hatian", "hatian", one_buo_parameter, 1, 1, 1,
      0, PARAM_PRINTABLE, TYPE_NUMERO, 1}
 };
 
@@ -163,12 +208,41 @@ void semantic_tree_free(SemanticNode *node) {
 static const char *type_name(SemanticType type) {
     switch (type) {
         case TYPE_NO_VALUE: return "no value";
+        case TYPE_WALA: return "WALA";
         case TYPE_BUO: return "BUO";
         case TYPE_NUMERO: return "NUMERO";
         case TYPE_SALITA: return "SALITA";
         case TYPE_LETRA: return "LETRA";
         case TYPE_KUNDISYON: return "KUNDISYON";
         default: return "unknown";
+    }
+}
+
+static void format_const_value(const ConstValue *val, char *buf, size_t size) {
+    switch (val->state) {
+        case VAL_UNINITIALIZED:
+            snprintf(buf, size, "<uninitialized>");
+            break;
+        case VAL_WALA:
+            snprintf(buf, size, "WALA");
+            break;
+        case VAL_BUO:
+            snprintf(buf, size, "%lld", val->buo_val);
+            break;
+        case VAL_NUMERO:
+            snprintf(buf, size, "%.4f", val->numero_val);
+            break;
+        case VAL_SALITA:
+        case VAL_LETRA:
+            snprintf(buf, size, "%s", val->str_val);
+            break;
+        case VAL_KUNDISYON:
+            snprintf(buf, size, "%s", val->bool_val ? "TAMA" : "MALI");
+            break;
+        case VAL_RUNTIME:
+        default:
+            snprintf(buf, size, "<runtime>");
+            break;
     }
 }
 
@@ -281,9 +355,9 @@ static int is_expression_symbol(const char *symbol) {
 }
 
 static void report_error(Analyzer *analyzer,
-                        const SemanticNode *node,
-                        const char *format,
-                        ...) {
+                         const SemanticNode *node,
+                         const char *format,
+                         ...) {
     va_list arguments;
     size_t line = node != NULL ? node->line : 0;
     size_t column = node != NULL ? node->column : 0;
@@ -292,6 +366,22 @@ static void report_error(Analyzer *analyzer,
     analyzer->error_count++;
     fprintf(stderr, "Semantic Error [Line %zu, Column %zu] near '%s': ",
             line, column, lexeme);
+    va_start(arguments, format);
+    vfprintf(stderr, format, arguments);
+    va_end(arguments);
+    fputc('\n', stderr);
+}
+
+static void report_warning(Analyzer *analyzer,
+                           size_t line,
+                           size_t column,
+                           const char *lexeme,
+                           const char *format,
+                           ...) {
+    va_list arguments;
+    analyzer->warning_count++;
+    fprintf(stderr, "Semantic Warning [Line %zu, Column %zu] near '%s': ",
+            line, column, lexeme != NULL ? lexeme : "");
     va_start(arguments, format);
     vfprintf(stderr, format, arguments);
     va_end(arguments);
@@ -315,9 +405,35 @@ static SemanticSymbol *find_symbol(SemanticScope *scope, const char *name) {
     return NULL;
 }
 
+static void record_symbol_snapshot(Analyzer *analyzer, const SemanticSymbol *symbol) {
+    SymbolRecord *rec;
+    if (analyzer->failed || symbol == NULL) return;
+    rec = (SymbolRecord *)calloc(1, sizeof *rec);
+    if (rec == NULL) {
+        report_internal_failure(analyzer, "out of memory recording symbol table snapshot.");
+        return;
+    }
+    copy_text(rec->name, sizeof rec->name, symbol->name);
+    copy_text(rec->scope_label, sizeof rec->scope_label, symbol->scope_label);
+    rec->type = symbol->type;
+    rec->line = symbol->line;
+    rec->column = symbol->column;
+    rec->is_used = symbol->is_used;
+    rec->initial_value = symbol->initial_value;
+    rec->final_value = symbol->current_value;
+
+    if (analyzer->records_tail == NULL) {
+        analyzer->records_head = analyzer->records_tail = rec;
+    } else {
+        analyzer->records_tail->next = rec;
+        analyzer->records_tail = rec;
+    }
+}
+
 static SemanticSymbol *declare_symbol(Analyzer *analyzer,
                                       const SemanticNode *identifier,
-                                      SemanticType type) {
+                                      SemanticType type,
+                                      ConstValue initial_val) {
     SemanticSymbol *symbol;
 
     if (identifier == NULL || analyzer->failed) return NULL;
@@ -335,15 +451,19 @@ static SemanticSymbol *declare_symbol(Analyzer *analyzer,
         return NULL;
     }
     copy_text(symbol->name, sizeof symbol->name, identifier->lexeme);
+    copy_text(symbol->scope_label, sizeof symbol->scope_label, analyzer->scope->label);
     symbol->type = type;
     symbol->line = identifier->line;
     symbol->column = identifier->column;
+    symbol->is_used = 0;
+    symbol->initial_value = initial_val;
+    symbol->current_value = initial_val;
     symbol->next = analyzer->scope->symbols;
     analyzer->scope->symbols = symbol;
     return symbol;
 }
 
-static int push_scope(Analyzer *analyzer) {
+static int push_scope(Analyzer *analyzer, const char *prefix) {
     SemanticScope *scope;
     if (analyzer->failed) return 0;
     scope = (SemanticScope *)calloc(1, sizeof *scope);
@@ -351,15 +471,23 @@ static int push_scope(Analyzer *analyzer) {
         report_internal_failure(analyzer, "out of memory while entering a block scope.");
         return 0;
     }
+    analyzer->scope_counter++;
+    snprintf(scope->label, sizeof scope->label, "%s#%zu",
+             prefix != NULL ? prefix : "block", analyzer->scope_counter);
     scope->parent = analyzer->scope;
     analyzer->scope = scope;
     return 1;
 }
 
-static void free_scope_symbols(SemanticScope *scope) {
+static void finalize_scope_symbols(Analyzer *analyzer, SemanticScope *scope) {
     SemanticSymbol *symbol = scope->symbols;
     while (symbol != NULL) {
         SemanticSymbol *next = symbol->next;
+        if (!symbol->is_used) {
+            report_warning(analyzer, symbol->line, symbol->column, symbol->name,
+                           "Variable '%s' declared but not used.", symbol->name);
+        }
+        record_symbol_snapshot(analyzer, symbol);
         free(symbol);
         symbol = next;
     }
@@ -371,13 +499,15 @@ static void pop_scope(Analyzer *analyzer) {
     if (analyzer->scope == NULL || analyzer->scope->parent == NULL) return;
     scope = analyzer->scope;
     analyzer->scope = scope->parent;
-    free_scope_symbols(scope);
+    finalize_scope_symbols(analyzer, scope);
     free(scope);
 }
 
 static SemanticType resolve_identifier(Analyzer *analyzer,
-                                       const SemanticNode *identifier) {
+                                       const SemanticNode *identifier,
+                                       ConstValue *out_val) {
     SemanticSymbol *symbol;
+    if (out_val != NULL) out_val->state = VAL_RUNTIME;
     if (identifier == NULL) return TYPE_UNKNOWN;
     symbol = find_symbol(analyzer->scope, identifier->lexeme);
     if (symbol == NULL) {
@@ -386,20 +516,71 @@ static SemanticType resolve_identifier(Analyzer *analyzer,
                      identifier->lexeme);
         return TYPE_UNKNOWN;
     }
+    symbol->is_used = 1;
+    if (out_val != NULL) {
+        if (analyzer->loop_depth > 0) {
+            out_val->state = VAL_RUNTIME;
+        } else {
+            *out_val = symbol->current_value;
+        }
+    }
     return symbol->type;
 }
 
-static SemanticType terminal_type(Analyzer *analyzer, const SemanticNode *node) {
+static SemanticType terminal_type(Analyzer *analyzer,
+                                  const SemanticNode *node,
+                                  ConstValue *out_val) {
+    if (out_val != NULL) out_val->state = VAL_RUNTIME;
     if (token_is(node->token_kind, "IDENTIFIER")) {
-        return resolve_identifier(analyzer, node);
+        return resolve_identifier(analyzer, node, out_val);
     }
-    if (token_is(node->token_kind, "BUO_LITERAL")) return TYPE_BUO;
-    if (token_is(node->token_kind, "NUMERO_LITERAL")) return TYPE_NUMERO;
-    if (token_is(node->token_kind, "SALITA_LITERAL")) return TYPE_SALITA;
-    if (token_is(node->token_kind, "LETRA_LITERAL")) return TYPE_LETRA;
-    if (token_is(node->token_kind, "RES_TAMA") ||
-        token_is(node->token_kind, "RES_MALI")) {
+    if (token_is(node->token_kind, "BUO_LITERAL")) {
+        if (out_val != NULL) {
+            out_val->state = VAL_BUO;
+            out_val->buo_val = strtoll(node->lexeme, NULL, 10);
+        }
+        return TYPE_BUO;
+    }
+    if (token_is(node->token_kind, "NUMERO_LITERAL")) {
+        if (out_val != NULL) {
+            out_val->state = VAL_NUMERO;
+            out_val->numero_val = strtod(node->lexeme, NULL);
+        }
+        return TYPE_NUMERO;
+    }
+    if (token_is(node->token_kind, "SALITA_LITERAL")) {
+        if (out_val != NULL) {
+            out_val->state = VAL_SALITA;
+            copy_text(out_val->str_val, sizeof out_val->str_val, node->lexeme);
+        }
+        return TYPE_SALITA;
+    }
+    if (token_is(node->token_kind, "LETRA_LITERAL")) {
+        if (out_val != NULL) {
+            out_val->state = VAL_LETRA;
+            copy_text(out_val->str_val, sizeof out_val->str_val, node->lexeme);
+        }
+        return TYPE_LETRA;
+    }
+    if (token_is(node->token_kind, "RES_TAMA")) {
+        if (out_val != NULL) {
+            out_val->state = VAL_KUNDISYON;
+            out_val->bool_val = 1;
+        }
         return TYPE_KUNDISYON;
+    }
+    if (token_is(node->token_kind, "RES_MALI")) {
+        if (out_val != NULL) {
+            out_val->state = VAL_KUNDISYON;
+            out_val->bool_val = 0;
+        }
+        return TYPE_KUNDISYON;
+    }
+    if (token_is(node->token_kind, "KW_WALA")) {
+        if (out_val != NULL) {
+            out_val->state = VAL_WALA;
+        }
+        return TYPE_WALA;
     }
     return TYPE_UNKNOWN;
 }
@@ -407,7 +588,8 @@ static SemanticType terminal_type(Analyzer *analyzer, const SemanticNode *node) 
 static void visit_node(Analyzer *analyzer, SemanticNode *node);
 
 static SemanticType analyze_expression(Analyzer *analyzer,
-                                       SemanticNode *node);
+                                       SemanticNode *node,
+                                       ConstValue *out_val);
 static SemanticNode *first_child_symbol(SemanticNode *node,
                                         const char *symbol);
 
@@ -424,9 +606,12 @@ static void check_type_match(Analyzer *analyzer,
                              SemanticType expected,
                              SemanticType actual,
                              const char *context) {
-    if (expected != TYPE_UNKNOWN && actual != TYPE_UNKNOWN && expected != actual) {
+    if (expected == TYPE_UNKNOWN || actual == TYPE_UNKNOWN) return;
+    /* WALA is permitted in declarations and assignments as an uninitialized/voided value */
+    if (actual == TYPE_WALA) return;
+    if (expected != actual) {
         report_error(analyzer, location,
-                     "%s requires type %s, but the expression has type %s.",
+                     "%s requires type %s, but the expression has type %s (no implicit coercion).",
                      context, type_name(expected), type_name(actual));
     }
 }
@@ -434,52 +619,164 @@ static void check_type_match(Analyzer *analyzer,
 static SemanticType combine_binary(Analyzer *analyzer,
                                    const SemanticNode *operator,
                                    SemanticType left,
-                                   SemanticType right) {
+                                   ConstValue left_val,
+                                   SemanticType right,
+                                   ConstValue right_val,
+                                   ConstValue *out_val) {
     const char *kind;
     int comparison;
+    int equality;
 
+    if (out_val != NULL) out_val->state = VAL_RUNTIME;
     if (left == TYPE_UNKNOWN || right == TYPE_UNKNOWN) return TYPE_UNKNOWN;
+
     kind = operator->token_kind;
     if (strncmp(kind, "TOKEN_", 6) == 0) kind += 6;
+
+    equality = strcmp(kind, "REL_EQ") == 0 ||
+               strcmp(kind, "REL_NEQ") == 0 ||
+               strcmp(kind, "RES_KATUMBAS") == 0;
+
+    /* WALA may only appear in ==, !=, and KATUMBAS */
+    if (left == TYPE_WALA || right == TYPE_WALA) {
+        if (equality) {
+            if (out_val != NULL && left_val.state != VAL_RUNTIME && right_val.state != VAL_RUNTIME) {
+                int both_wala = (left_val.state == VAL_WALA && right_val.state == VAL_WALA);
+                out_val->state = VAL_KUNDISYON;
+                out_val->bool_val = strcmp(kind, "REL_NEQ") == 0 ? !both_wala : both_wala;
+            }
+            return TYPE_KUNDISYON;
+        }
+        report_error(analyzer, operator,
+                     "WALA cannot be used as an operand of '%s'; it is only allowed with ==, !=, or KATUMBAS.",
+                     operator->lexeme);
+        return TYPE_UNKNOWN;
+    }
 
     if (strcmp(kind, "LOGIC_AND") == 0 || strcmp(kind, "LOGIC_OR") == 0) {
         if (left != TYPE_KUNDISYON || right != TYPE_KUNDISYON) {
             report_error(analyzer, operator,
-                         "logical operators require KUNDISYON operands.");
+                         "logical operators require KUNDISYON operands, not %s and %s.",
+                         type_name(left), type_name(right));
             return TYPE_UNKNOWN;
+        }
+        if (out_val != NULL && left_val.state == VAL_KUNDISYON && right_val.state == VAL_KUNDISYON) {
+            out_val->state = VAL_KUNDISYON;
+            out_val->bool_val = strcmp(kind, "LOGIC_AND") == 0
+                ? (left_val.bool_val && right_val.bool_val)
+                : (left_val.bool_val || right_val.bool_val);
         }
         return TYPE_KUNDISYON;
     }
 
-    comparison = strcmp(kind, "REL_EQ") == 0 ||
-                 strcmp(kind, "REL_NEQ") == 0 ||
-                 strcmp(kind, "RES_KATUMBAS") == 0 ||
+    comparison = equality ||
                  strcmp(kind, "REL_LT") == 0 ||
                  strcmp(kind, "REL_GT") == 0 ||
                  strcmp(kind, "REL_LTE") == 0 ||
                  strcmp(kind, "REL_GTE") == 0;
     if (comparison) {
-        int equality = strcmp(kind, "REL_EQ") == 0 ||
-                       strcmp(kind, "REL_NEQ") == 0 ||
-                       strcmp(kind, "RES_KATUMBAS") == 0;
-        if (equality && ((left == right) || (is_numeric(left) && is_numeric(right)))) {
-            return TYPE_KUNDISYON;
+        if (left != right) {
+            report_error(analyzer, operator,
+                         "comparison operands must have identical types (found %s and %s).",
+                         type_name(left), type_name(right));
+            return TYPE_UNKNOWN;
         }
-        if (!equality && is_numeric(left) && is_numeric(right)) {
-            return TYPE_KUNDISYON;
+        if (!equality && !is_numeric(left)) {
+            report_error(analyzer, operator,
+                         "relational operator '%s' requires numeric operands, not %s.",
+                         operator->lexeme, type_name(left));
+            return TYPE_UNKNOWN;
         }
-        report_error(analyzer, operator,
-                     "comparison operands have incompatible types %s and %s.",
-                     type_name(left), type_name(right));
-        return TYPE_UNKNOWN;
+        if (out_val != NULL && left_val.state != VAL_RUNTIME && right_val.state != VAL_RUNTIME &&
+            left_val.state != VAL_UNINITIALIZED && right_val.state != VAL_UNINITIALIZED) {
+            out_val->state = VAL_KUNDISYON;
+            if (left == TYPE_BUO) {
+                if (strcmp(kind, "REL_LT") == 0) out_val->bool_val = left_val.buo_val < right_val.buo_val;
+                else if (strcmp(kind, "REL_GT") == 0) out_val->bool_val = left_val.buo_val > right_val.buo_val;
+                else if (strcmp(kind, "REL_LTE") == 0) out_val->bool_val = left_val.buo_val <= right_val.buo_val;
+                else if (strcmp(kind, "REL_GTE") == 0) out_val->bool_val = left_val.buo_val >= right_val.buo_val;
+                else if (strcmp(kind, "REL_NEQ") == 0) out_val->bool_val = left_val.buo_val != right_val.buo_val;
+                else out_val->bool_val = left_val.buo_val == right_val.buo_val;
+            } else if (left == TYPE_NUMERO) {
+                if (strcmp(kind, "REL_LT") == 0) out_val->bool_val = left_val.numero_val < right_val.numero_val;
+                else if (strcmp(kind, "REL_GT") == 0) out_val->bool_val = left_val.numero_val > right_val.numero_val;
+                else if (strcmp(kind, "REL_LTE") == 0) out_val->bool_val = left_val.numero_val <= right_val.numero_val;
+                else if (strcmp(kind, "REL_GTE") == 0) out_val->bool_val = left_val.numero_val >= right_val.numero_val;
+                else if (strcmp(kind, "REL_NEQ") == 0) out_val->bool_val = left_val.numero_val != right_val.numero_val;
+                else out_val->bool_val = left_val.numero_val == right_val.numero_val;
+            } else if (left == TYPE_KUNDISYON) {
+                out_val->bool_val = strcmp(kind, "REL_NEQ") == 0
+                    ? (left_val.bool_val != right_val.bool_val)
+                    : (left_val.bool_val == right_val.bool_val);
+            } else if (left == TYPE_SALITA || left == TYPE_LETRA) {
+                int eq = strcmp(left_val.str_val, right_val.str_val) == 0;
+                out_val->bool_val = strcmp(kind, "REL_NEQ") == 0 ? !eq : eq;
+            }
+        }
+        return TYPE_KUNDISYON;
     }
 
     if (strcmp(kind, "OP_ADD") == 0 && left == TYPE_SALITA && right == TYPE_SALITA) {
         return TYPE_SALITA;
     }
+
+    /* Strict static typing: no implicit BUO <-> NUMERO coercion */
     if (is_numeric(left) && is_numeric(right)) {
-        return left == TYPE_NUMERO || right == TYPE_NUMERO ? TYPE_NUMERO : TYPE_BUO;
+        if (left != right) {
+            report_error(analyzer, operator,
+                         "arithmetic operator '%s' requires matching operand types (found %s and %s; no implicit coercion).",
+                         operator->lexeme, type_name(left), type_name(right));
+            return TYPE_UNKNOWN;
+        }
+        /* '/' always yields NUMERO; '\' always yields BUO */
+        if (strcmp(kind, "OP_DIV") == 0) {
+            if (out_val != NULL && left_val.state != VAL_RUNTIME && right_val.state != VAL_RUNTIME &&
+                left_val.state != VAL_UNINITIALIZED && right_val.state != VAL_UNINITIALIZED) {
+                double denom = (left == TYPE_BUO) ? (double)right_val.buo_val : right_val.numero_val;
+                double numer = (left == TYPE_BUO) ? (double)left_val.buo_val : left_val.numero_val;
+                if (denom != 0.0) {
+                    out_val->state = VAL_NUMERO;
+                    out_val->numero_val = numer / denom;
+                }
+            }
+            return TYPE_NUMERO;
+        }
+        if (strcmp(kind, "OP_INTDIV") == 0) {
+            if (out_val != NULL && left_val.state != VAL_RUNTIME && right_val.state != VAL_RUNTIME &&
+                left_val.state != VAL_UNINITIALIZED && right_val.state != VAL_UNINITIALIZED) {
+                double denom = (left == TYPE_BUO) ? (double)right_val.buo_val : right_val.numero_val;
+                double numer = (left == TYPE_BUO) ? (double)left_val.buo_val : left_val.numero_val;
+                if (denom != 0.0) {
+                    out_val->state = VAL_BUO;
+                    out_val->buo_val = (long long)floor(numer / denom);
+                }
+            }
+            return TYPE_BUO;
+        }
+        if (out_val != NULL && left_val.state == VAL_BUO && right_val.state == VAL_BUO) {
+            out_val->state = VAL_BUO;
+            if (strcmp(kind, "OP_ADD") == 0) out_val->buo_val = left_val.buo_val + right_val.buo_val;
+            else if (strcmp(kind, "OP_SUB") == 0) out_val->buo_val = left_val.buo_val - right_val.buo_val;
+            else if (strcmp(kind, "OP_MUL") == 0) out_val->buo_val = left_val.buo_val * right_val.buo_val;
+            else if (strcmp(kind, "OP_MOD") == 0 && right_val.buo_val != 0)
+                out_val->buo_val = left_val.buo_val % right_val.buo_val;
+            else if (strcmp(kind, "OP_POW") == 0)
+                out_val->buo_val = (long long)pow((double)left_val.buo_val, (double)right_val.buo_val);
+            else out_val->state = VAL_RUNTIME;
+        } else if (out_val != NULL && left_val.state == VAL_NUMERO && right_val.state == VAL_NUMERO) {
+            out_val->state = VAL_NUMERO;
+            if (strcmp(kind, "OP_ADD") == 0) out_val->numero_val = left_val.numero_val + right_val.numero_val;
+            else if (strcmp(kind, "OP_SUB") == 0) out_val->numero_val = left_val.numero_val - right_val.numero_val;
+            else if (strcmp(kind, "OP_MUL") == 0) out_val->numero_val = left_val.numero_val * right_val.numero_val;
+            else if (strcmp(kind, "OP_MOD") == 0 && right_val.numero_val != 0.0)
+                out_val->numero_val = fmod(left_val.numero_val, right_val.numero_val);
+            else if (strcmp(kind, "OP_POW") == 0)
+                out_val->numero_val = pow(left_val.numero_val, right_val.numero_val);
+            else out_val->state = VAL_RUNTIME;
+        }
+        return left;
     }
+
     report_error(analyzer, operator,
                  "arithmetic operator requires compatible numeric operands%s.",
                  strcmp(kind, "OP_ADD") == 0 ? " or two SALITA operands" : "");
@@ -502,7 +799,8 @@ static const MethodSignature *find_method_signature(const char *object,
 static const char *parameter_type_name(ParameterType type) {
     switch (type) {
         case PARAM_SALITA: return "SALITA";
-        case PARAM_NUMERIC: return "a numeric type";
+        case PARAM_NUMERIC: return "BUO or NUMERO";
+        case PARAM_BUO: return "BUO";
         case PARAM_NUMERO: return "NUMERO";
         case PARAM_PRINTABLE: return "a printable type";
         default: return "a valid type";
@@ -516,6 +814,8 @@ static int parameter_accepts(ParameterType expected, SemanticType actual) {
             return actual == TYPE_SALITA;
         case PARAM_NUMERIC:
             return is_numeric(actual);
+        case PARAM_BUO:
+            return actual == TYPE_BUO;
         case PARAM_NUMERO:
             return actual == TYPE_NUMERO;
         case PARAM_PRINTABLE:
@@ -563,11 +863,6 @@ static SemanticType analyze_call_production(Analyzer *analyzer,
                          "%s:%s expects %zu argument(s), but received %zu.",
                          object, signature->method_name,
                          signature->minimum_arguments, argument_count);
-        } else if (signature->maximum_arguments == (size_t)-1) {
-            report_error(analyzer, method_token,
-                         "%s:%s expects at least %zu argument(s), but received %zu.",
-                         object, signature->method_name,
-                         signature->minimum_arguments, argument_count);
         } else {
             report_error(analyzer, method_token,
                          "%s:%s expects between %zu and %zu argument(s), but received %zu.",
@@ -587,7 +882,7 @@ static SemanticType analyze_call_production(Analyzer *analyzer,
             if (argument->is_terminal || strcmp(argument->symbol, "expr") != 0) {
                 continue;
             }
-            actual = analyze_expression(analyzer, argument);
+            actual = analyze_expression(analyzer, argument, NULL);
             if (signature != NULL && signature->defined) {
                 if (argument_index < signature->parameter_count) {
                     expected = signature->parameters[argument_index];
@@ -650,11 +945,13 @@ static SemanticType analyze_method_call(Analyzer *analyzer,
 }
 
 static SemanticType analyze_primary(Analyzer *analyzer,
-                                    SemanticNode *node) {
+                                    SemanticNode *node,
+                                    ConstValue *out_val) {
     SemanticType result = TYPE_UNKNOWN;
     int found_value = 0;
     size_t i;
 
+    if (out_val != NULL) out_val->state = VAL_RUNTIME;
     for (i = 0; i < node->child_count; ++i) {
         SemanticNode *child = node->children[i];
         if (child->is_terminal) {
@@ -666,15 +963,16 @@ static SemanticType analyze_primary(Analyzer *analyzer,
                 token_is(child->token_kind, "RES_TAMA") ||
                 token_is(child->token_kind, "RES_MALI") ||
                 token_is(child->token_kind, "KW_WALA")) {
-                result = terminal_type(analyzer, child);
+                result = terminal_type(analyzer, child, out_val);
                 store_type(child, result);
                 found_value = 1;
             }
         } else if (is_expression_symbol(child->symbol)) {
-            result = analyze_expression(analyzer, child);
+            result = analyze_expression(analyzer, child, out_val);
             found_value = 1;
         } else if (strcmp(child->symbol, "method_call") == 0) {
             result = analyze_method_call(analyzer, child, 1);
+            if (out_val != NULL) out_val->state = VAL_RUNTIME;
             found_value = 1;
         }
     }
@@ -682,11 +980,16 @@ static SemanticType analyze_primary(Analyzer *analyzer,
 }
 
 static SemanticType analyze_unary(Analyzer *analyzer,
-                                  SemanticNode *node) {
+                                  SemanticNode *node,
+                                  ConstValue *out_val) {
     const SemanticNode *prefix = NULL;
     SemanticNode *operand = NULL;
     SemanticType type;
+    ConstValue inner_val;
     size_t i;
+
+    inner_val.state = VAL_RUNTIME;
+    if (out_val != NULL) out_val->state = VAL_RUNTIME;
 
     for (i = 0; i < node->child_count; ++i) {
         SemanticNode *child = node->children[i];
@@ -699,12 +1002,19 @@ static SemanticType analyze_unary(Analyzer *analyzer,
         }
     }
     if (operand == NULL) return TYPE_UNKNOWN;
-    type = analyze_expression(analyzer, operand);
-    if (prefix == NULL || type == TYPE_UNKNOWN) return type;
+    type = analyze_expression(analyzer, operand, &inner_val);
+    if (prefix == NULL || type == TYPE_UNKNOWN) {
+        if (out_val != NULL) *out_val = inner_val;
+        return type;
+    }
     if (token_is(prefix->token_kind, "LOGIC_NOT")) {
         if (type != TYPE_KUNDISYON) {
             report_error(analyzer, prefix, "logical negation requires a KUNDISYON operand.");
             return TYPE_UNKNOWN;
+        }
+        if (out_val != NULL && inner_val.state == VAL_KUNDISYON) {
+            out_val->state = VAL_KUNDISYON;
+            out_val->bool_val = !inner_val.bool_val;
         }
         return TYPE_KUNDISYON;
     }
@@ -712,25 +1022,39 @@ static SemanticType analyze_unary(Analyzer *analyzer,
         report_error(analyzer, prefix, "unary minus requires a numeric operand.");
         return TYPE_UNKNOWN;
     }
+    if (out_val != NULL) {
+        if (inner_val.state == VAL_BUO) {
+            out_val->state = VAL_BUO;
+            out_val->buo_val = -inner_val.buo_val;
+        } else if (inner_val.state == VAL_NUMERO) {
+            out_val->state = VAL_NUMERO;
+            out_val->numero_val = -inner_val.numero_val;
+        }
+    }
     return type;
 }
 
 static SemanticType analyze_expression(Analyzer *analyzer,
-                                       SemanticNode *node) {
+                                       SemanticNode *node,
+                                       ConstValue *out_val) {
     SemanticType result = TYPE_UNKNOWN;
+    ConstValue acc_val;
     const SemanticNode *pending_operator = NULL;
     int found_value = 0;
     size_t i;
 
+    acc_val.state = VAL_RUNTIME;
+    if (out_val != NULL) out_val->state = VAL_RUNTIME;
+
     if (node == NULL) return TYPE_UNKNOWN;
     if (node->is_terminal) {
-        return store_type(node, terminal_type(analyzer, node));
+        return store_type(node, terminal_type(analyzer, node, out_val));
     }
     if (strcmp(node->symbol, "primary") == 0) {
-        return store_type(node, analyze_primary(analyzer, node));
+        return store_type(node, analyze_primary(analyzer, node, out_val));
     }
     if (strcmp(node->symbol, "unary") == 0) {
-        return store_type(node, analyze_unary(analyzer, node));
+        return store_type(node, analyze_unary(analyzer, node, out_val));
     }
     if (!is_expression_symbol(node->symbol)) return TYPE_UNKNOWN;
 
@@ -756,16 +1080,24 @@ static SemanticType analyze_expression(Analyzer *analyzer,
                 pending_operator = child;
             }
         } else if (is_expression_symbol(child->symbol)) {
-            SemanticType child_type = analyze_expression(analyzer, child);
+            ConstValue child_val;
+            SemanticType child_type = analyze_expression(analyzer, child, &child_val);
             if (!found_value) {
                 result = child_type;
+                acc_val = child_val;
                 found_value = 1;
             } else if (pending_operator != NULL) {
-                result = combine_binary(analyzer, pending_operator, result, child_type);
+                ConstValue combined_val;
+                result = combine_binary(analyzer, pending_operator,
+                                        result, acc_val,
+                                        child_type, child_val,
+                                        &combined_val);
+                acc_val = combined_val;
                 pending_operator = NULL;
             }
         }
     }
+    if (out_val != NULL) *out_val = acc_val;
     return store_type(node, found_value ? result : TYPE_UNKNOWN);
 }
 
@@ -798,16 +1130,23 @@ static void analyze_declarator(Analyzer *analyzer,
                                SemanticType type) {
     SemanticNode *identifier = first_terminal(node, "IDENTIFIER");
     SemanticNode *expression = first_child_symbol(node, "expr");
+    ConstValue init_val;
+    init_val.state = VAL_UNINITIALIZED;
+
     if (identifier == NULL) return;
 
     store_type(node, type);
     store_type(identifier, type);
-    declare_symbol(analyzer, identifier, type);
+
     if (expression != NULL) {
-        SemanticType initializer_type = analyze_expression(analyzer, expression);
+        SemanticType initializer_type = analyze_expression(analyzer, expression, &init_val);
         check_type_match(analyzer, identifier, type, initializer_type,
                          "declaration initializer");
+        if (initializer_type != TYPE_WALA && initializer_type != type) {
+            init_val.state = VAL_RUNTIME;
+        }
     }
+    declare_symbol(analyzer, identifier, type, init_val);
 }
 
 static void analyze_declaration(Analyzer *analyzer,
@@ -837,6 +1176,8 @@ static void analyze_assignment(Analyzer *analyzer,
     SemanticNode *expression = first_child_symbol(node, "expr");
     SemanticSymbol *symbol;
     SemanticType expression_type;
+    ConstValue rhs_val;
+    rhs_val.state = VAL_RUNTIME;
 
     if (identifier == NULL || expression == NULL) return;
     symbol = find_symbol(analyzer->scope, identifier->lexeme);
@@ -845,38 +1186,56 @@ static void analyze_assignment(Analyzer *analyzer,
                      "identifier '%s' is used before it is declared or is outside its scope.",
                      identifier->lexeme);
     }
-    if (symbol != NULL) store_type(identifier, symbol->type);
-    expression_type = analyze_expression(analyzer, expression);
+    if (symbol != NULL) {
+        symbol->is_used = 1;
+        store_type(identifier, symbol->type);
+    }
+    expression_type = analyze_expression(analyzer, expression, &rhs_val);
     if (symbol != NULL) {
         check_type_match(analyzer, identifier, symbol->type, expression_type,
                          "assignment");
+        if (analyzer->loop_depth > 0) {
+            symbol->current_value.state = VAL_RUNTIME;
+        } else if (expression_type == TYPE_WALA || expression_type == symbol->type) {
+            symbol->current_value = rhs_val;
+        }
     }
 }
 
 static void analyze_input(Analyzer *analyzer, SemanticNode *node) {
     SemanticNode *identifier = first_terminal(node, "IDENTIFIER");
+    SemanticSymbol *symbol = NULL;
     size_t i;
-    if (identifier != NULL && find_symbol(analyzer->scope, identifier->lexeme) == NULL) {
-        report_error(analyzer, identifier,
-                     "input target '%s' is used before it is declared or is outside its scope.",
-                     identifier->lexeme);
+
+    if (identifier != NULL) {
+        symbol = find_symbol(analyzer->scope, identifier->lexeme);
+        if (symbol == NULL) {
+            report_error(analyzer, identifier,
+                         "input target '%s' is used before it is declared or is outside its scope.",
+                         identifier->lexeme);
+        } else {
+            symbol->is_used = 1;
+            symbol->current_value.state = VAL_RUNTIME;
+            store_type(identifier, symbol->type);
+        }
     }
     for (i = 0; i < node->child_count; ++i) {
         SemanticNode *child = node->children[i];
         if (!child->is_terminal && is_expression_symbol(child->symbol)) {
-            (void)analyze_expression(analyzer, child);
+            SemanticType prompt_type = analyze_expression(analyzer, child, NULL);
+            if (prompt_type != TYPE_UNKNOWN && prompt_type != TYPE_SALITA) {
+                report_error(analyzer, child,
+                             "BASA prompt expression must have type SALITA, not %s.",
+                             type_name(prompt_type));
+            }
         }
-    }
-    if (identifier != NULL) {
-        SemanticSymbol *symbol = find_symbol(analyzer->scope, identifier->lexeme);
-        if (symbol != NULL) store_type(identifier, symbol->type);
     }
 }
 
 static void analyze_condition(Analyzer *analyzer,
                               SemanticNode *expression,
                               const char *context) {
-    SemanticType type = analyze_expression(analyzer, expression);
+    SemanticType type = analyze_expression(analyzer, expression, NULL);
     if (type != TYPE_UNKNOWN && type != TYPE_KUNDISYON) {
         report_error(analyzer, expression,
                      "%s condition must have type KUNDISYON, not %s.",
@@ -884,9 +1243,9 @@ static void analyze_condition(Analyzer *analyzer,
     }
 }
 
-static void analyze_block(Analyzer *analyzer, SemanticNode *node) {
+static void analyze_block(Analyzer *analyzer, SemanticNode *node, const char *label) {
     size_t i;
-    if (!push_scope(analyzer)) return;
+    if (!push_scope(analyzer, label)) return;
     for (i = 0; i < node->child_count && !analyzer->failed; ++i) {
         visit_node(analyzer, node->children[i]);
     }
@@ -909,6 +1268,7 @@ static void analyze_condition_loop(Analyzer *analyzer,
                                    SemanticNode *node,
                                    const char *label) {
     size_t i;
+    analyzer->loop_depth++;
     for (i = 0; i < node->child_count && !analyzer->failed; ++i) {
         SemanticNode *child = node->children[i];
         if (!child->is_terminal && strcmp(child->symbol, "expr") == 0) {
@@ -917,6 +1277,7 @@ static void analyze_condition_loop(Analyzer *analyzer,
             visit_node(analyzer, child);
         }
     }
+    analyzer->loop_depth--;
 }
 
 static void analyze_para_loop(Analyzer *analyzer,
@@ -924,13 +1285,17 @@ static void analyze_para_loop(Analyzer *analyzer,
     SemanticNode *identifier = first_terminal(node, "IDENTIFIER");
     SemanticNode *body = first_child_symbol(node, "block");
     SemanticType range_type = TYPE_UNKNOWN;
+    ConstValue init_val;
     size_t expression_count = 0;
     size_t i;
+
+    init_val.state = VAL_RUNTIME;
 
     for (i = 0; i < node->child_count && !analyzer->failed; ++i) {
         SemanticNode *child = node->children[i];
         if (!child->is_terminal && strcmp(child->symbol, "expr") == 0) {
-            SemanticType type = analyze_expression(analyzer, child);
+            ConstValue expr_val;
+            SemanticType type = analyze_expression(analyzer, child, &expr_val);
             if (type != TYPE_UNKNOWN && !is_numeric(type)) {
                 report_error(analyzer, child,
                              "PARA range and step expressions must be numeric, not %s.",
@@ -938,34 +1303,86 @@ static void analyze_para_loop(Analyzer *analyzer,
             }
             if (expression_count == 0) {
                 range_type = type;
-            } else if (range_type == TYPE_BUO && type == TYPE_NUMERO) {
-                range_type = TYPE_NUMERO;
+                init_val = expr_val;
+            } else if (range_type != TYPE_UNKNOWN && type != TYPE_UNKNOWN && range_type != type) {
+                report_error(analyzer, child,
+                             "PARA loop bounds and step must have matching numeric types (found %s and %s).",
+                             type_name(range_type), type_name(type));
             }
             expression_count++;
         }
     }
 
-    if (!push_scope(analyzer)) return;
+    if (!push_scope(analyzer, "para")) return;
     if (identifier != NULL) {
+        SemanticSymbol *sym;
         store_type(identifier, range_type);
-        declare_symbol(analyzer, identifier, range_type);
+        sym = declare_symbol(analyzer, identifier, range_type, init_val);
+        if (sym != NULL) {
+            sym->is_used = 1;
+            sym->current_value.state = VAL_RUNTIME;
+        }
     }
-    if (body != NULL) visit_node(analyzer, body);
+    analyzer->loop_depth++;
+    if (body != NULL) analyze_block(analyzer, body, "para_body");
+    analyzer->loop_depth--;
     pop_scope(analyzer);
 }
 
+static void analyze_jump(Analyzer *analyzer, SemanticNode *node) {
+    if (analyzer->loop_depth == 0) {
+        SemanticNode *kw = first_terminal(node, "KW_HINTO");
+        if (kw == NULL) kw = first_terminal(node, "KW_TULOY");
+        report_error(analyzer, kw != NULL ? kw : node,
+                     "'%s' is only valid inside a HABANG, ULIT, or PARA loop.",
+                     kw != NULL ? kw->lexeme : node->lexeme);
+    }
+}
+
 static void analyze_case_clause(Analyzer *analyzer,
-                               SemanticNode *node) {
+                               SemanticNode *node,
+                               SemanticType selector_type) {
     SemanticNode *body = first_child_symbol(node, "block");
-    if (body != NULL) visit_node(analyzer, body);
+    size_t i;
+
+    for (i = 0; i < node->child_count; ++i) {
+        SemanticNode *child = node->children[i];
+        if (child->is_terminal &&
+            (token_is(child->token_kind, "BUO_LITERAL") ||
+             token_is(child->token_kind, "NUMERO_LITERAL") ||
+             token_is(child->token_kind, "SALITA_LITERAL") ||
+             token_is(child->token_kind, "LETRA_LITERAL") ||
+             token_is(child->token_kind, "RES_TAMA") ||
+             token_is(child->token_kind, "RES_MALI") ||
+             token_is(child->token_kind, "KW_WALA"))) {
+            SemanticType case_type = terminal_type(analyzer, child, NULL);
+            store_type(child, case_type);
+            if (selector_type != TYPE_UNKNOWN && case_type != TYPE_UNKNOWN &&
+                case_type != TYPE_WALA && selector_type != case_type) {
+                report_error(analyzer, child,
+                             "KASO value of type %s does not match PILI selector type %s.",
+                             type_name(case_type), type_name(selector_type));
+            }
+            break;
+        }
+    }
+
+    if (body != NULL) analyze_block(analyzer, body, "kaso");
 }
 
 static void analyze_case(Analyzer *analyzer, SemanticNode *node) {
+    SemanticType selector_type = TYPE_UNKNOWN;
     size_t i;
+
     for (i = 0; i < node->child_count && !analyzer->failed; ++i) {
         SemanticNode *child = node->children[i];
         if (!child->is_terminal && strcmp(child->symbol, "expr") == 0) {
-            (void)analyze_expression(analyzer, child);
+            selector_type = analyze_expression(analyzer, child, NULL);
+        } else if (!child->is_terminal && strcmp(child->symbol, "case_clause") == 0) {
+            analyze_case_clause(analyzer, child, selector_type);
+        } else if (!child->is_terminal && strcmp(child->symbol, "default_clause") == 0) {
+            SemanticNode *body = first_child_symbol(child, "block");
+            if (body != NULL) analyze_block(analyzer, body, "iba");
         } else if (!child->is_terminal) {
             visit_node(analyzer, child);
         }
@@ -977,7 +1394,7 @@ static void visit_node(Analyzer *analyzer, SemanticNode *node) {
     if (node == NULL || analyzer->failed || node->is_terminal) return;
 
     if (is_expression_symbol(node->symbol)) {
-        (void)analyze_expression(analyzer, node);
+        (void)analyze_expression(analyzer, node, NULL);
     } else if (strcmp(node->symbol, "declaration") == 0) {
         analyze_declaration(analyzer, node);
     } else if (strcmp(node->symbol, "assignment") == 0) {
@@ -987,25 +1404,63 @@ static void visit_node(Analyzer *analyzer, SemanticNode *node) {
     } else if (strcmp(node->symbol, "method_call") == 0) {
         (void)analyze_method_call(analyzer, node, 0);
     } else if (strcmp(node->symbol, "block") == 0) {
-        analyze_block(analyzer, node);
+        analyze_block(analyzer, node, "block");
     } else if (strcmp(node->symbol, "if_stmt") == 0) {
         analyze_if(analyzer, node);
-    } else if (strcmp(node->symbol, "habang_loop") == 0) {
+    } else if (strcmp(node->symbol, "while_loop") == 0 ||
+               strcmp(node->symbol, "habang_loop") == 0) {
         analyze_condition_loop(analyzer, node, "HABANG");
     } else if (strcmp(node->symbol, "repeat_loop") == 0) {
         analyze_condition_loop(analyzer, node, "ULIT/HABANG");
     } else if (strcmp(node->symbol, "para_loop") == 0) {
         analyze_para_loop(analyzer, node);
+    } else if (strcmp(node->symbol, "jump_stmt") == 0) {
+        analyze_jump(analyzer, node);
     } else if (strcmp(node->symbol, "case_stmt") == 0) {
         analyze_case(analyzer, node);
-    } else if (strcmp(node->symbol, "case_clause") == 0 ||
-               strcmp(node->symbol, "default_clause") == 0) {
-        analyze_case_clause(analyzer, node);
     } else {
         for (i = 0; i < node->child_count && !analyzer->failed; ++i) {
             visit_node(analyzer, node->children[i]);
         }
     }
+}
+
+static void write_semantic_symbol_table(const Analyzer *analyzer) {
+    FILE *out = fopen(SEMANTIC_SYMBOL_TABLE_FILE, "w");
+    const SymbolRecord *rec;
+    char init_buf[64];
+    char final_buf[64];
+
+    if (out == NULL) return;
+
+    fprintf(out, "JAVArice SEMANTIC SYMBOL TABLE\n");
+    fprintf(out, "%-20s | %-10s | %-12s | %-6s | %-18s | %s\n",
+            "IDENTIFIER", "TYPE", "SCOPE", "USED", "INITIAL VALUE", "FINAL VALUE");
+    fprintf(out, "-------------------- | ---------- | ------------ | ------ | ------------------ | ------------------\n");
+
+    for (rec = analyzer->records_head; rec != NULL; rec = rec->next) {
+        format_const_value(&rec->initial_value, init_buf, sizeof init_buf);
+        format_const_value(&rec->final_value, final_buf, sizeof final_buf);
+        fprintf(out, "%-20s | %-10s | %-12s | %-6s | %-18s | %s\n",
+                rec->name,
+                type_name(rec->type),
+                rec->scope_label,
+                rec->is_used ? "YES" : "NO",
+                init_buf,
+                final_buf);
+    }
+    fclose(out);
+    printf("Semantic symbol table written to '%s'.\n", SEMANTIC_SYMBOL_TABLE_FILE);
+}
+
+static void free_symbol_records(Analyzer *analyzer) {
+    SymbolRecord *rec = analyzer->records_head;
+    while (rec != NULL) {
+        SymbolRecord *next = rec->next;
+        free(rec);
+        rec = next;
+    }
+    analyzer->records_head = analyzer->records_tail = NULL;
 }
 
 int semantic_analyze(SemanticNode *root, size_t *error_count) {
@@ -1018,13 +1473,16 @@ int semantic_analyze(SemanticNode *root, size_t *error_count) {
     }
     memset(&analyzer, 0, sizeof analyzer);
     memset(&global_scope, 0, sizeof global_scope);
+    copy_text(global_scope.label, sizeof global_scope.label, "global");
     analyzer.scope = &global_scope;
 
     visit_node(&analyzer, root);
     while (analyzer.scope != &global_scope) {
         pop_scope(&analyzer);
     }
-    free_scope_symbols(&global_scope);
+    finalize_scope_symbols(&analyzer, &global_scope);
+    write_semantic_symbol_table(&analyzer);
+    free_symbol_records(&analyzer);
 
     *error_count = analyzer.error_count;
     return analyzer.failed ? 0 : 1;

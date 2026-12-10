@@ -7,6 +7,7 @@
 typedef enum {
     TYPE_UNKNOWN,
     TYPE_NO_VALUE,
+    TYPE_WALA,
     TYPE_BUO,
     TYPE_NUMERO,
     TYPE_SALITA,
