@@ -1,0 +1,29 @@
+@ Semantic analyzer smoke test: declarations, exact types, operators, and block scopes.
+BUO count = 1.
+NUMERO amount = 2.5.
+SALITA name = "Maya".
+LETRA marker = 'A'.
+KUNDISYON ready = TAMA.
+KUNDISYON available = ULAM:meron(name).
+
+ULAM:ilagay(name, amount).
+ULAM:kumuha(name).
+ULAM:bawas(name, count).
+RESIBO:dagdag(name, count).
+RESIBO:kalkula().
+NUMERO discount = RESIBO:diskwento(amount, count).
+NUMERO payment = RESIBO:bayaran(amount).
+NUMERO share = RESIBO:hatian(amount, count).
+RESIBO:ilimbag(name, amount, available).
+RESIBO:linisin().
+
+ORDER {
+    BUO local_count = count + 1.
+    KUNG local_count > count && ready {
+        SALITA greeting = name + "!".
+    }
+}
+
+LUTO { }
+HAIN { }
+BAYAD { }

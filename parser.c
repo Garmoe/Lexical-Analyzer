@@ -13,6 +13,9 @@
 
 #define PARSER_BUILD
 #include "lexer.c"
+#include "semantic.h"
+
+#define SEMANTIC_TREE_FILE "Semantic Tree.txt"
 
 /* ================================================================= */
 /* PARSER DATA STRUCTURES                                            */
@@ -28,6 +31,9 @@ typedef struct {
     int trace;
     int prompt_on_error;
     int stop_requested;
+    int tree_error;
+    SemanticNode *syntax_tree;
+    SemanticNode *current_tree_node;
 } Parser;
 
 /*
@@ -99,10 +105,24 @@ static const Token *current(Parser *p) {
 }
 
 static void advance(Parser *p) {
+    const Token *token;
+
     if (p->stop_requested) {
         return;
     }
     if (p->pos < p->count) {
+        token = current(p);
+        if (p->current_tree_node != NULL && !p->tree_error) {
+            SemanticNode *terminal = semantic_terminal_create(
+                dfa_token_kind_name(token->kind), token->lexeme,
+                token->line, token->column);
+            if (terminal == NULL ||
+                !semantic_node_add_child(p->current_tree_node, terminal)) {
+                semantic_tree_free(terminal);
+                p->tree_error = 1;
+                fprintf(stderr, "Unable to preserve parser structure: out of memory.\n");
+            }
+        }
         p->pos++;
         p->panic_mode = 0;
     }
@@ -114,6 +134,31 @@ static void advance(Parser *p) {
 }
 
 static void trace_enter(Parser *p, const char *nonterminal) {
+    if (!p->tree_error) {
+        const Token *lookahead = current(p);
+        SemanticNode *node = semantic_node_create(nonterminal);
+        if (node == NULL ||
+            (p->current_tree_node != NULL &&
+             !semantic_node_add_child(p->current_tree_node, node))) {
+            semantic_tree_free(node);
+            p->tree_error = 1;
+            fprintf(stderr, "Unable to preserve parser structure: out of memory.\n");
+        } else if (p->current_tree_node == NULL) {
+            if (p->syntax_tree == NULL) {
+                p->syntax_tree = node;
+            } else {
+                semantic_tree_free(node);
+                p->tree_error = 1;
+                fprintf(stderr, "Unable to preserve parser structure: multiple roots.\n");
+            }
+        }
+        if (!p->tree_error) {
+            node->line = lookahead->line;
+            node->column = lookahead->column;
+            snprintf(node->lexeme, sizeof node->lexeme, "%s", lookahead->lexeme);
+            p->current_tree_node = node;
+        }
+    }
     if (p->trace) {
         printf("  [ENTER] <%s> at Line %zu, Column %zu (Token: '%s')\n",
                nonterminal, current(p)->line, current(p)->column, current(p)->lexeme);
@@ -121,6 +166,14 @@ static void trace_enter(Parser *p, const char *nonterminal) {
 }
 
 static void trace_exit(Parser *p, const char *nonterminal) {
+    if (!p->tree_error && p->current_tree_node != NULL) {
+        if (strcmp(p->current_tree_node->symbol, nonterminal) == 0) {
+            p->current_tree_node = p->current_tree_node->parent;
+        } else {
+            p->tree_error = 1;
+            fprintf(stderr, "Unable to preserve parser structure: unbalanced grammar node.\n");
+        }
+    }
     if (p->trace) {
         printf("  [EXIT]  <%s>\n", nonterminal);
     }
@@ -781,7 +834,9 @@ static void parse_or_expr(Parser *p) {
 /* PD-06: Expression diagrams follow these routines from OR to primary. */
 /* <expr> -> <or_expr> */
 static void parse_expr(Parser *p) {
+    trace_enter(p, "expr");
     parse_or_expr(p);
+    trace_exit(p, "expr");
 }
 
 /* ================================================================= */
@@ -821,6 +876,9 @@ static void parser_init(Parser *p, const TokenList *list, int trace, int prompt_
     p->trace = trace;
     p->prompt_on_error = prompt_on_error;
     p->stop_requested = 0;
+    p->tree_error = 0;
+    p->syntax_tree = NULL;
+    p->current_tree_node = NULL;
 }
 
 /* 6.3 Convert serialized token fields into parser values. */
@@ -976,16 +1034,20 @@ malformed_record:
     return 1;
 }
 
-/* 6.5 Configure, run, and report the syntax analysis. */
+/* 6.5 Configure, run, and report syntax and semantic analysis. */
 int main(int argc, char **argv) {
     int trace = 0;
     int prompt_on_error = 1;
+    int semantic_failed = 0;
+    int semantic_ran = 0;
+    int show_semantic_tree = 0;
     const char *table_path = SYMBOL_TABLE_FILE;
     int table_path_set = 0;
     TokenList token_list;
     Parser p;
     int i;
     size_t token_index;
+    size_t semantic_error_count = 0;
 
     /* 6.5.1 Select the report and optional parser modes. */
     for (i = 1; i < argc; i++) {
@@ -993,11 +1055,15 @@ int main(int argc, char **argv) {
             trace = 1;
         } else if (strcmp(argv[i], "--no-prompt") == 0) {
             prompt_on_error = 0;
+        } else if (strcmp(argv[i], "--semantic-tree") == 0) {
+            show_semantic_tree = 1;
         } else if (!table_path_set) {
             table_path = argv[i];
             table_path_set = 1;
         } else {
-            fprintf(stderr, "Usage: %s [symbol-table-file] [--trace] [--no-prompt]\n", argv[0]);
+            fprintf(stderr,
+                    "Usage: %s [symbol-table-file] [--trace] [--no-prompt] [--semantic-tree]\n",
+                    argv[0]);
             return EXIT_FAILURE;
         }
     }
@@ -1025,16 +1091,55 @@ int main(int argc, char **argv) {
     parse_program(&p);
 
     int had_error = (p.error_count > 0);
+    if (!had_error && !p.stop_requested) {
+        if (p.tree_error || p.syntax_tree == NULL || p.current_tree_node != NULL) {
+            fprintf(stderr, "Semantic analysis cannot run because the parser structure is incomplete.\n");
+            semantic_failed = 1;
+        } else if (!semantic_analyze(p.syntax_tree, &semantic_error_count)) {
+            semantic_failed = 1;
+        } else {
+            semantic_ran = 1;
+        }
+    }
+    if (show_semantic_tree && semantic_ran) {
+        FILE *tree_output = fopen(SEMANTIC_TREE_FILE, "w");
+        if (tree_output == NULL) {
+            fprintf(stderr, "Cannot create semantic tree report '%s': %s\n",
+                    SEMANTIC_TREE_FILE, strerror(errno));
+            semantic_failed = 1;
+        } else {
+            int write_succeeded = semantic_tree_print(tree_output, p.syntax_tree);
+            int close_succeeded = fclose(tree_output) == 0;
+            if (!write_succeeded) {
+                fprintf(stderr, "Error writing semantic tree report '%s'.\n",
+                        SEMANTIC_TREE_FILE);
+                semantic_failed = 1;
+            }
+            if (!close_succeeded) {
+                fprintf(stderr, "Error closing semantic tree report '%s'.\n",
+                        SEMANTIC_TREE_FILE);
+                semantic_failed = 1;
+            }
+            if (write_succeeded && close_succeeded) {
+                printf("Annotated parse tree written to '%s'.\n", SEMANTIC_TREE_FILE);
+            }
+        }
+    }
     if (p.stop_requested) {
         fprintf(stderr, "Syntax analysis stopped at the user's request.\n");
-    } else if (!had_error) {
-        printf("Syntax analysis completed successfully. Lexer symbol table '%s' is syntactically valid.\n",
+    } else if (!had_error && !semantic_failed && semantic_error_count == 0) {
+        printf("Syntax and semantic analysis completed successfully. Lexer symbol table '%s' is valid.\n",
                table_path);
-    } else {
+    } else if (had_error) {
         fprintf(stderr, "Syntax analysis completed with %d error(s).\n", p.error_count);
+    } else if (semantic_error_count > 0) {
+        fprintf(stderr, "Semantic analysis completed with %zu error(s).\n",
+                semantic_error_count);
     }
 
-    /* 6.5.5 Release loaded tokens and return the parse result. */
+    /* 6.5.5 Release the retained syntax tree and loaded tokens. */
+    semantic_tree_free(p.syntax_tree);
     token_list_free(&token_list);
-    return had_error ? EXIT_FAILURE : EXIT_SUCCESS;
+    return had_error || semantic_failed || semantic_error_count > 0
+        ? EXIT_FAILURE : EXIT_SUCCESS;
 }

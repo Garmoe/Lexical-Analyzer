@@ -84,7 +84,7 @@ To run the invalid-token demonstration:
 To build the Recursive-Descent parser and run the full lexer-to-parser pipeline:
 
     gcc -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer.exe
-    gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
+    gcc -std=c11 -Wall -Wextra -pedantic parser.c semantic.c -o parser.exe
     .\run.bat .\program.rice
 
 The launcher stops if lexing fails. To run the stages separately:
@@ -97,6 +97,13 @@ The parser reads the machine-readable token stream embedded in the generated
 
     .\parser.exe ".\Symbol Table" --trace
 
+To write the annotated parse tree with computed semantic attributes:
+
+    .\parser.exe ".\Symbol Table" --semantic-tree
+
+The parser writes `Semantic Tree.txt` in the current folder when this option
+is used; a later run replaces that report.
+
 After a syntax error, the parser prompts whether to continue recovery. Use
 `--no-prompt` for non-interactive runs.
 
@@ -105,7 +112,7 @@ The sample program demonstrates `BASA(target[, prompt])` input,
 loop forms, and `PILI`/`KASO`/`IBA` case selection.
 
 See PARSER_CODE_GUIDE.md for the parser's grammar, token-stream format, and
-current limitations.
+semantic-analysis rules and current limitations.
 
 On macOS, compile with Clang from Terminal in this folder:
 
