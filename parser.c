@@ -779,9 +779,10 @@ static void parse_expr(Parser *p) {
 }
 
 /* ================================================================= */
-/* 6. ENTRY POINT: start production and complete-input check          */
+/* 6. PROGRAM ENTRY AND TOKEN-STREAM PIPELINE                         */
 /* ================================================================= */
 
+/* 6.1 Parse the required phases and ensure the input ends at EOF. */
 /* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> [ { <statement> } ] */
 /* Start production; its required phases are parsed in fixed order. */
 static void parse_program(Parser *p) {
@@ -802,7 +803,9 @@ static void parse_program(Parser *p) {
     trace_exit(p, "program");
 }
 
+/* 6.2 Initialize parser state for the loaded token sequence. */
 static void parser_init(Parser *p, const TokenList *list, int trace, int prompt_on_error) {
+    /* Borrow the token array; the caller owns it until parsing finishes. */
     p->tokens = list->items;
     p->count = list->count;
     p->pos = 0;
@@ -813,6 +816,7 @@ static void parser_init(Parser *p, const TokenList *list, int trace, int prompt_
     p->stop_requested = 0;
 }
 
+/* 6.3 Convert serialized token fields into parser values. */
 static int token_kind_from_name(const char *name, TokenKind *kind) {
     TokenKind candidate;
     for (candidate = TOKEN_KIND_ACCESSOR; candidate <= TOKEN_KIND_EOF; ++candidate) {
@@ -830,11 +834,13 @@ static int parse_size_field(const char *text, size_t *value) {
     const char *digit;
 
     if (text == NULL || *text == '\0') return 0;
+    /* Reject signs and whitespace before conversion; token positions are unsigned decimals. */
     for (digit = text; *digit != '\0'; ++digit) {
         if (*digit < '0' || *digit > '9') return 0;
     }
     errno = 0;
     parsed = strtoull(text, &end, 10);
+    /* Detect conversion overflow and values that cannot fit in size_t. */
     if (errno != 0 || *end != '\0' || parsed > (unsigned long long)(size_t)-1) {
         return 0;
     }
@@ -849,7 +855,7 @@ static int hex_value(char c) {
     return -1;
 }
 
-/* Read the machine-readable token stream appended to the lexer report. */
+/* 6.4 Load and validate the machine-readable stream appended by the lexer. */
 static int load_token_stream(const char *path, TokenList *list) {
     FILE *input = fopen(path, "r");
     char line[1024];
@@ -861,6 +867,7 @@ static int load_token_stream(const char *path, TokenList *list) {
         return 0;
     }
 
+    /* Ignore the readable report; only records between the stream markers are tokens. */
     while (fgets(line, sizeof line, input) != NULL) {
         size_t length = strlen(line);
         char *kind_field;
@@ -878,7 +885,6 @@ static int load_token_stream(const char *path, TokenList *list) {
         while (length > 0 && (line[length - 1] == '\n' || line[length - 1] == '\r')) {
             line[--length] = '\0';
         }
-        /* Skip the report's human-readable sections before parsing tokens. */
         if (!found_begin) {
             if (strcmp(line, "PARSER_TOKEN_STREAM_BEGIN") == 0) {
                 found_begin = 1;
@@ -913,10 +919,11 @@ static int load_token_stream(const char *path, TokenList *list) {
             goto malformed_record;
         }
         hex_length = strlen(hex_lexeme);
+        /* Each byte needs two hex digits, plus room for the decoded string terminator. */
         if ((hex_length % 2) != 0 || hex_length / 2 >= sizeof lexeme) {
             goto malformed_record;
         }
-        /* Decode the lexeme so diagnostics can show its original spelling. */
+        /* Decode bytes so parser diagnostics can display the original lexeme. */
         for (i = 0; i < hex_length; i += 2) {
             int high = hex_value(hex_lexeme[i]);
             int low = hex_value(hex_lexeme[i + 1]);
@@ -951,6 +958,7 @@ malformed_record:
         fprintf(stderr, "Error closing lexer symbol table '%s'.\n", path);
         return 0;
     }
+    /* Reject truncated streams and streams that do not end with the lexer's EOF token. */
     if (!found_begin || !found_end || list->count == 0 ||
         list->items[list->count - 1].kind != TOKEN_KIND_EOF) {
         fprintf(stderr,
@@ -961,6 +969,7 @@ malformed_record:
     return 1;
 }
 
+/* 6.5 Configure, run, and report the syntax analysis. */
 int main(int argc, char **argv) {
     int trace = 0;
     int prompt_on_error = 1;
@@ -971,6 +980,7 @@ int main(int argc, char **argv) {
     int i;
     size_t token_index;
 
+    /* 6.5.1 Select the report and optional parser modes. */
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--trace") == 0 || strcmp(argv[i], "-t") == 0) {
             trace = 1;
@@ -986,13 +996,13 @@ int main(int argc, char **argv) {
     }
 
     token_list_init(&token_list);
-    /* Load lexer-produced tokens; the parser does not rescan the .rice source. */
+    /* 6.5.2 Load lexer tokens; the parser does not rescan the .rice source. */
     if (!load_token_stream(table_path, &token_list)) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
 
-    /* Lexical errors stop before grammar parsing begins. */
+    /* 6.5.3 Refuse lexical errors before parsing grammar. */
     for (token_index = 0; token_index < token_list.count; ++token_index) {
         const Token *token = &token_list.items[token_index];
         if (token->kind == TOKEN_KIND_INVALID) {
@@ -1003,7 +1013,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    /* Begin recursive descent with the validated token sequence. */
+    /* 6.5.4 Run recursive descent and summarize syntax diagnostics. */
     parser_init(&p, &token_list, trace, prompt_on_error);
     parse_program(&p);
 
@@ -1017,6 +1027,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Syntax analysis completed with %d error(s).\n", p.error_count);
     }
 
+    /* 6.5.5 Release loaded tokens and return the parse result. */
     token_list_free(&token_list);
     return had_error ? EXIT_FAILURE : EXIT_SUCCESS;
 }

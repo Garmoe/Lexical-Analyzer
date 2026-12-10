@@ -48,6 +48,9 @@ JAVArice source (.rice)
 
 The lexer must run first. By default, the parser looks for a file named
 `Symbol Table` in its current working directory.
+The lexer writes the machine-readable token section after its human-readable
+token and DFA reports; the parser loads that section before starting grammar
+recognition.
 
 ## 3. Build and Run
 
@@ -115,6 +118,20 @@ error.
 | `advance()`         | Consumes the current token.                                          |
 | `expect()`          | Checks for and consumes a required terminal.                         |
 | `parse_statement()` | Selects a statement parser using the current token.                  |
+
+`parse_program()` is the entry point for grammar recognition. The `parse_*`
+functions mirror grammar rules; expression parsing is split into precedence
+levels from logical OR down to primary expressions.
+
+Section 6 of `parser.c` labels the program entry and token-stream pipeline:
+
+| Label | Parser stage |
+| :---- | :----------- |
+| 6.1 | Parse required phases and verify EOF. |
+| 6.2 | Initialize parser state. |
+| 6.3 | Decode token names and serialized fields. |
+| 6.4 | Load and validate the lexer token stream. |
+| 6.5 | Parse command-line options, run parsing, report results, and clean up. |
 
 ### 5.2 Program and blocks
 
@@ -231,8 +248,8 @@ for parsing routines.
 | Jump statements    | `HINTO` and `TULOY` are not restricted to loop bodies.                                                      |
 | Phase rules        | Statements are not restricted by transaction phase.                                                         |
 | Method validation  | Built-in method argument counts and types are not checked.                                                  |
-| Error recovery     | Some malformed input can leave the parser at the same synchronization token and prevent progress.           |
+| Error recovery     | Best-effort synchronization resumes at statement, phase, terminator, or block boundaries. Block and data-section guards prevent stalls, but malformed input may still cause later diagnostics. |
 | LL(1) verification | The parser uses one-token lookahead, but the grammar has not been formally verified with FIRST/FOLLOW sets. |
 
-Improve error recovery before relying on the parser to handle arbitrary
-invalid input.
+Recovery is intended to continue parsing after many syntax errors, not to
+repair arbitrary malformed programs. Use `--no-prompt` for automated checks.

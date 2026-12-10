@@ -6,7 +6,6 @@
 #include <sys/stat.h>
 
 #define SYMBOL_TABLE_FILE "Symbol Table"
-#define TRANSITION_DIAGRAM_FILE "LEXER_TRANSITION_DIAGRAM.txt"
 #define EXTENSION_ERROR_MESSAGE "Input must use the .rice file extension"
 
 /* ================================================================= */
@@ -2087,198 +2086,6 @@ static int copy_stream(FILE *source, FILE *destination) {
 }
 
 #ifndef PARSER_BUILD
-static int is_diagram_state(int state) {
-    return state == STATE_START ||
-           (state >= WORD_L && state <= WORD_BASA) ||
-           (state >= STATE_IDENTIFIER && state <= STATE_CHAR_END) ||
-           (state >= SYMBOL_DOT && state <= SYMBOL_PIPE_PIPE);
-}
-
-static void write_diagram_label(FILE *output, int first, int last) {
-    if (first == 9 && last == 9) {
-        fputs("TAB", output);
-    } else if (first == 10 && last == 10) {
-        fputs("LINE_FEED", output);
-    } else if (first == 13 && last == 13) {
-        fputs("CARRIAGE_RETURN", output);
-    } else if (first == 32 && last == 32) {
-        fputs("SPACE", output);
-    } else if (first == '0' && last == '9') {
-        fputs("DIGIT", output);
-    } else if (first == 'A' && last == 'Z') {
-        fputs("UPPERCASE_LETTER", output);
-    } else if (first == 'a' && last == 'z') {
-        fputs("LOWERCASE_LETTER", output);
-    } else if (first == last && first >= 33 && first <= 126) {
-        if (first == '\\' || first == '\'') {
-            fprintf(output, "'\\%c'", first);
-        } else {
-            fprintf(output, "'%c'", first);
-        }
-    } else {
-        fprintf(output, "ASCII_0x%02X..0x%02X", first, last);
-    }
-}
-
-static void write_diagram_edge(FILE *output, int from, int first, int last, int to) {
-    fprintf(output, "  q%d -- ", from);
-    write_diagram_label(output, first, last);
-    fprintf(output, " --> q%d\n", to);
-}
-
-static int write_word_accepting_paths(FILE *output, int state,
-                                      char *lexeme, size_t length,
-                                      unsigned char *active_states) {
-    const AcceptingState *accepted = dfa_find_accept(state);
-    int character;
-
-    if (state < WORD_L || state > WORD_BASA || active_states[state]) {
-        return 1;
-    }
-    active_states[state] = 1;
-    if (accepted != NULL) {
-        lexeme[length] = '\0';
-        if (fprintf(output, "  %-20s -> %s (%s)\n",
-                    lexeme, dfa_token_kind_name(accepted->kind),
-                    accepted->classification) < 0) {
-            active_states[state] = 0;
-            return 0;
-        }
-    }
-
-    if (length + 1 >= 256) {
-        active_states[state] = 0;
-        return 1;
-    }
-    for (character = 0; character <= 127; ++character) {
-        int next = dfa_step(state, character);
-        if (next >= WORD_L && next <= WORD_BASA) {
-            lexeme[length] = (char)character;
-            if (!write_word_accepting_paths(output, next, lexeme, length + 1,
-                                            active_states)) {
-                active_states[state] = 0;
-                return 0;
-            }
-        }
-    }
-    active_states[state] = 0;
-    return 1;
-}
-
-/* Generate an edge-list diagram directly from the implemented DFA transitions. */
-static int write_transition_diagram(void) {
-    FILE *output = fopen(TRANSITION_DIAGRAM_FILE, "w");
-    int state;
-    int success = 1;
-
-    if (output == NULL) {
-        fprintf(stderr, "Cannot create '%s': %s\n",
-                TRANSITION_DIAGRAM_FILE, strerror(errno));
-        return 0;
-    }
-
-    fprintf(output,
-            "JAVARICE LEXER TRANSITION DIAGRAM\n"
-            "Generated on demand from dfa_step() and accepting_states[].\n"
-            "Edges are grouped by consecutive ASCII input values with the same destination.\n"
-            "q0 is the start state; accepting states are marked in the accepting-state list.\n"
-            "Transition-diagram convention: Sebesta, Chapter 4, Section 4.2, printed p. 171.\n"
-            "Scanner rules not fully represented by dfa_step() are listed after the edges.\n\n"
-            "DFA EDGES\n"
-            "=========\n");
-
-    for (state = STATE_START; state <= SYMBOL_PIPE_PIPE; ++state) {
-        int character;
-        int run_start = -1;
-        int run_target = -1;
-
-        if (!is_diagram_state(state)) {
-            continue;
-        }
-        for (character = 0; character <= 127; ++character) {
-            int target = dfa_step(state, character);
-            if (target != run_target) {
-                if (run_start >= 0) {
-                    write_diagram_edge(output, state, run_start,
-                                       character - 1, run_target);
-                }
-                run_start = target >= 0 ? character : -1;
-                run_target = target;
-            }
-        }
-        if (run_start >= 0) {
-            write_diagram_edge(output, state, run_start, 127, run_target);
-        }
-        {
-            int target = dfa_step(state, CLASS_ANY);
-            if (target >= 0) {
-                fprintf(output, "  q%d -- CLASS_ANY --> q%d\n", state, target);
-            }
-        }
-    }
-
-    fputs("\nACCEPTING STATES\n=================\n", output);
-    for (state = 0; state <= SYMBOL_PIPE_PIPE; ++state) {
-        const AcceptingState *accepted;
-        if (!is_diagram_state(state)) {
-            continue;
-        }
-        accepted = dfa_find_accept(state);
-        if (accepted != NULL) {
-            fprintf(output, "  q%d -> %s (%s)\n", state,
-                    dfa_token_kind_name(accepted->kind),
-                    accepted->classification);
-        }
-    }
-
-    fputs("\nFIXED WORD PATHS\n================\n", output);
-    {
-        char lexeme[256];
-        unsigned char active_states[WORD_BASA + 1] = {0};
-        int character;
-        for (character = 'A'; character <= 'Z'; ++character) {
-            int next = dfa_step(STATE_START, character);
-            if (next >= WORD_L && next <= WORD_BASA) {
-                lexeme[0] = (char)character;
-                success = write_word_accepting_paths(output, next, lexeme, 1,
-                                                     active_states);
-                if (!success) break;
-            }
-        }
-        for (character = 'a'; success && character <= 'z'; ++character) {
-            int next = dfa_step(STATE_START, character);
-            if (next >= WORD_L && next <= WORD_BASA) {
-                lexeme[0] = (char)character;
-                success = write_word_accepting_paths(output, next, lexeme, 1,
-                                                     active_states);
-            }
-        }
-    }
-
-    fputs("\nSCANNER-SPECIFIC RULES\n======================\n"
-          "  ñ and Ñ are treated as identifier letters by lexer_scan().\n"
-          "  @ starts a line comment; the scanner consumes through the line ending.\n"
-          "  Strings end at a closing quote on the same source line; backslash does not escape it.\n"
-          "  Character literals must contain exactly one character; empty and multiline forms fail.\n"
-          "  A decimal point belongs to a number only when followed by a digit.\n"
-          "  A digit-led word or underscore-led identifier is rejected as a lexical error.\n"
-          "  Whitespace is ignored; unsupported input and invalid transitions are errors.\n",
-          output);
-
-    if (!success || ferror(output)) {
-        fprintf(stderr, "Error writing transition diagram '%s'.\n",
-                TRANSITION_DIAGRAM_FILE);
-        fclose(output);
-        return 0;
-    }
-    if (fclose(output) != 0) {
-        fprintf(stderr, "Error closing transition diagram '%s'.\n",
-                TRANSITION_DIAGRAM_FILE);
-        return 0;
-    }
-    return 1;
-}
-
 int main(int argc, char **argv) {
     char *source = NULL;
     size_t source_length = 0;
@@ -2288,18 +2095,8 @@ int main(int argc, char **argv) {
     FILE *token_table;
     int errors;
 
-    if (argc == 2 && strcmp(argv[1], "--generate-transition-diagram") == 0) {
-        if (!write_transition_diagram()) {
-            return EXIT_FAILURE;
-        }
-        printf("Transition diagram generated: %s\n", TRANSITION_DIAGRAM_FILE);
-        return EXIT_SUCCESS;
-    }
-
     if (argc != 2) {
-        fprintf(stderr, "Usage: %s <source.rice>\n"
-                        "       %s --generate-transition-diagram\n",
-                argv[0], argv[0]);
+        fprintf(stderr, "Usage: %s <source.rice>\n", argv[0]);
         return EXIT_FAILURE;
     }
 
@@ -2335,6 +2132,7 @@ int main(int argc, char **argv) {
         free(source);
         return EXIT_FAILURE;
     }
+
     token_list_init(&token_list);
     g_token_collector = &token_list;
     errors = lexer_scan(source, source_length, scan_log, token_table);
@@ -2355,6 +2153,7 @@ int main(int argc, char **argv) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
+
     fprintf(symbol_table, "%-24s | %s\n", "TOKEN TYPE", "LEXEME");
     fprintf(symbol_table, "------------------------ | ----------------------------------------\n");
     if (!copy_stream(token_table, symbol_table)) {
@@ -2385,6 +2184,7 @@ int main(int argc, char **argv) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
+
     if (fprintf(symbol_table, "\nPARSER_TOKEN_STREAM_BEGIN\n") < 0) {
         fprintf(stderr, "Error writing parser token stream to '%s'.\n", SYMBOL_TABLE_FILE);
         fclose(symbol_table);
@@ -2425,6 +2225,7 @@ int main(int argc, char **argv) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
+
     if (fclose(symbol_table) != 0) {
         fprintf(stderr, "Error writing '%s'.\n", SYMBOL_TABLE_FILE);
         token_list_free(&token_list);

@@ -1,5 +1,5 @@
 JAVARICE LEXER TRANSITION DIAGRAM
-Generated on demand from dfa_step() and accepting_states[].
+Static transition reference for the lexer DFA.
 Edges are grouped by consecutive ASCII input values with the same destination.
 q0 is the start state; accepting states are marked in the accepting-state list.
 Transition-diagram convention: Sebesta, Chapter 4, Section 4.2, printed p. 171.
