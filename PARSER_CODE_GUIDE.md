@@ -122,6 +122,10 @@ error.
 `parse_program()` is the entry point for grammar recognition. The `parse_*`
 functions mirror grammar rules; expression parsing is split into precedence
 levels from logical OR down to primary expressions.
+See [`PARSER_TRANSITION_DIAGRAM.txt`](./PARSER_TRANSITION_DIAGRAM.txt) for
+grammar-level diagrams of the major productions. Its `PD-01` through `PD-07`
+labels point to corresponding comments in `parser.c`; nonterminal arcs
+represent recursive-descent calls, with recursion carried by the C call stack.
 
 Section 6 of `parser.c` labels the program entry and token-stream pipeline:
 

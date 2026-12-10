@@ -69,9 +69,10 @@ main() assembles "Symbol Table"
 | [`program_error_handling.rice`](./program_error_handling.rice) | Demonstrates lexical diagnostics, including invalid input.                                                            |
 | [`program_invalid.rice`](./program_invalid.rice)               | Demonstrates invalid tokens and symbol transitions.                                                                   |
 | `Symbol Table`                                                 | Generated token, trace, and parser-stream report.                                                                     |
-| [`LEXER_TRANSITION_DIAGRAM.txt`](./LEXER_TRANSITION_DIAGRAM.txt) | Static DFA transition reference.                                                                                       |
+| [`LEXER_TRANSITION_DIAGRAM.txt`](./LEXER_TRANSITION_DIAGRAM.txt) | Static lexer DFA transition reference.                                                                                 |
 | [`parser.c`](./parser.c)                                       | Recursive-descent syntax analyzer; consumes the parser token stream from `Symbol Table`.                               |
 | [`PARSER_CODE_GUIDE.md`](./PARSER_CODE_GUIDE.md)               | Parser grammar, token-stream contract, run instructions, and limitations.                                              |
+| [`PARSER_TRANSITION_DIAGRAM.txt`](./PARSER_TRANSITION_DIAGRAM.txt) | Grammar-level transition diagrams mapped to the recursive-descent parser.                                               |
 | [`run.bat`](./run.bat)                                         | Runs the lexer and then the parser, stopping if lexing fails.                                                           |
 
 ### 2.3 Source sections and key functions
@@ -165,9 +166,9 @@ exiting with failure.
 Word states range from `WORD_L` (`1`) through `WORD_BASA` (`203`).
 Symbol and operator states range from `SYMBOL_DOT` (`920`) through
 `SYMBOL_PIPE_PIPE` (`945`). The `accepting_states` table maps accepting
-states to token kinds and classifications. See
-[`LEXER_TRANSITION_DIAGRAM.txt`](./LEXER_TRANSITION_DIAGRAM.txt) for the current
-static transition reference.
+states to token kinds and classifications.
+See [`LEXER_TRANSITION_DIAGRAM.txt`](./LEXER_TRANSITION_DIAGRAM.txt) for the
+static lexer transition reference.
 
 ### 4.2 Token categories
 

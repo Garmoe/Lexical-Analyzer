@@ -222,6 +222,7 @@ static void synchronize(Parser *p) {
 /* 1. PROGRAM STRUCTURE: grammar productions become parsing routines */
 /* ================================================================= */
 
+/* PD-03: Braced blocks repeat statements until the closing brace. */
 /* <block> -> "{" { <statement> } "}" (Sebesta Chapter 4 while loop) */
 /* Parse the block body until its closing-brace lookahead. */
 static void parse_block(Parser *p) {
@@ -321,6 +322,7 @@ static void parse_assignment(Parser *p) {
 /* 3. BUILT-IN METHOD CALLS                                          */
 /* ================================================================= */
 
+/* PD-07: Input and built-in calls form data statements and expressions. */
 /* <input_stmt> -> BASA "(" IDENTIFIER [ "," <expr> ] ")" "." */
 static void parse_input_stmt(Parser *p) {
     trace_enter(p, "input_stmt");
@@ -411,6 +413,7 @@ static void parse_method_stmt(Parser *p) {
 }
 
 /* <data_stmt> -> <declaration> | <assignment> | <input_stmt> | <method_stmt> */
+/* PD-02: The optional data section dispatches these declarations and statements. */
 static void parse_data_stmt(Parser *p) {
     trace_enter(p, "data_stmt");
     TokenKind k = current(p)->kind;
@@ -452,6 +455,7 @@ static void parse_data_section(Parser *p) {
 /* 4. CONTROL FLOW: choose alternatives using the current lookahead  */
 /* ================================================================= */
 
+/* PD-05: Conditional, case, loop, jump, and null-statement productions. */
 /* <if_stmt> -> KUNG <expr> <block> [ KUNDI ( <if_stmt> | <block> ) ] */
 /* KUNDI selects the optional else branch; otherwise the if ends. */
 static void parse_if_stmt(Parser *p) {
@@ -608,6 +612,7 @@ static void parse_null_stmt(Parser *p) {
  *
  * <statement> -> <declaration> | <assignment> | <input_stmt> | <method_stmt> | <if_stmt>
                 | <case_stmt> | <loop_stmt> | <jump_stmt> | <null_stmt> */
+/* PD-04: The first lookahead token selects the statement production. */
 /* Dispatch a statement production using its first token. */
 static void parse_statement(Parser *p) {
     trace_enter(p, "statement");
@@ -773,6 +778,7 @@ static void parse_or_expr(Parser *p) {
     trace_exit(p, "or_expr");
 }
 
+/* PD-06: Expression diagrams follow these routines from OR to primary. */
 /* <expr> -> <or_expr> */
 static void parse_expr(Parser *p) {
     parse_or_expr(p);
@@ -782,6 +788,7 @@ static void parse_expr(Parser *p) {
 /* 6. PROGRAM ENTRY AND TOKEN-STREAM PIPELINE                         */
 /* ================================================================= */
 
+/* PD-01: Parse optional data, required phases, trailing statements, then EOF. */
 /* 6.1 Parse the required phases and ensure the input ends at EOF. */
 /* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> [ { <statement> } ] */
 /* Start production; its required phases are parsed in fixed order. */
