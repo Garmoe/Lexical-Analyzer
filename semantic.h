@@ -37,6 +37,7 @@ SemanticNode *semantic_terminal_create(const char *token_kind,
 int semantic_node_add_child(SemanticNode *parent, SemanticNode *child);
 void semantic_tree_free(SemanticNode *node);
 int semantic_analyze(SemanticNode *root, size_t *error_count);
+int parse_tree_print(FILE *output, const SemanticNode *root);
 int semantic_tree_print(FILE *output, const SemanticNode *root);
 
 #endif

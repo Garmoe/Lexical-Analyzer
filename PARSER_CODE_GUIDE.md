@@ -67,31 +67,37 @@ gcc -std=c11 -Wall -Wextra -pedantic parser.c semantic.c -o parser.exe
 .\parser.exe
 ```
 
-For a single-command lexer-to-parser run on Windows, use:
+For a single-command lexer-to-parser run on Windows (currently configured for
+parser-phase checking with `--syntax-only --no-prompt`), use:
 
 ```powershell
 .\run.bat .\program.rice
 ```
 
-To select a report explicitly, enable recursive-descent tracing, or write the
-annotated parse tree after semantic analysis:
+To select a report explicitly, run syntax-only checking (which writes `Parse Tree.txt`),
+enable recursive-descent tracing, or write the annotated parse tree after semantic analysis:
 
 ```powershell
+.\parser.exe ".\Symbol Table" --syntax-only --no-prompt
 .\parser.exe ".\Symbol Table" --trace --semantic-tree
 ```
 
 On syntax errors, the parser prompts whether to continue recovery. Use
 `--no-prompt` for non-interactive runs.
-`--semantic-tree` writes the annotated tree to `Semantic Tree.txt` in the
-parser's current working directory after syntax analysis succeeds. Each run
-replaces that report; it does not overwrite the lexer-generated `Symbol Table`.
+`--syntax-only` skips semantic analysis and writes `Parse Tree.txt` after syntax
+analysis succeeds. `--parse-tree` writes `Parse Tree.txt` during normal (syntax +
+semantic) runs. `--semantic-tree` writes the annotated tree to `Semantic Tree.txt`
+after semantic analysis succeeds (cannot be combined with `--syntax-only`). Each run
+replaces those reports; it does not overwrite the lexer-generated `Symbol Table`.
 
-| Invocation                         | Purpose                                             |
-| :--------------------------------- | :-------------------------------------------------- |
-| `parser.exe`                       | Reads `Symbol Table` and performs syntax and semantic analysis. |
-| `parser.exe <report-file>`         | Reads the specified lexer report.                   |
-| `parser.exe <report-file> --trace` | Parses the report and prints routine trace entries. |
-| `parser.exe <report-file> --semantic-tree` | Writes the annotated parse tree to `Semantic Tree.txt`. |
+| Invocation                                 | Purpose                                                               |
+| :----------------------------------------- | :-------------------------------------------------------------------- |
+| `parser.exe`                               | Reads `Symbol Table` and performs syntax and semantic analysis.       |
+| `parser.exe <report-file>`                 | Reads the specified lexer report.                                     |
+| `parser.exe <report-file> --syntax-only`   | Checks syntax only and writes the parse tree to `Parse Tree.txt`.     |
+| `parser.exe <report-file> --parse-tree`    | Writes the unannotated parse tree to `Parse Tree.txt`.                |
+| `parser.exe <report-file> --trace`         | Parses the report and prints routine trace entries.                   |
+| `parser.exe <report-file> --semantic-tree` | Writes the annotated parse tree to `Semantic Tree.txt`.               |
 
 The parser expects a lexer report containing the machine-readable token
 stream; passing a `.rice` source file directly is not supported.
@@ -130,11 +136,8 @@ error.
 
 `parse_program()` is the entry point for grammar recognition. The `parse_*`
 functions mirror grammar rules; expression parsing is split into precedence
-levels from logical OR down to primary expressions.
-See [`PARSER_TRANSITION_DIAGRAM.txt`](./PARSER_TRANSITION_DIAGRAM.txt) for
-grammar-level diagrams of the major productions. Its `PD-01` through `PD-07`
-labels point to corresponding comments in `parser.c`; nonterminal arcs
-represent recursive-descent calls, with recursion carried by the C call stack.
+levels from logical OR down to primary expressions, with recursion carried by
+the C call stack.
 
 Section 6 of `parser.c` labels the program entry and token-stream pipeline:
 
@@ -310,7 +313,7 @@ explanation. Syntax diagnostics include the same location context. Pass
 | Phase rules        | Statements are not restricted by transaction phase.                                                         |
 | Method validation  | `RESIBO:kalkula` and `RESIBO:bawas` remain unchecked until their contracts are defined.                        |
 | `WALA` type        | Its type is not defined, so it remains unknown to type checking.                                            |
-| Error recovery     | Best-effort synchronization resumes at statement, phase, terminator, or block boundaries. Block and data-section guards prevent stalls, but malformed input may still cause later diagnostics. |
+| Error recovery     | Panic-mode synchronization recovers at `.`, `}`, statement starts, and phase boundaries (`ORDER`, `LUTO`, `HAIN`, `BAYAD`), while block and data-section guards prevent stalls and missing-`}` phase bleed. |
 | LL(1) verification | The parser uses one-token lookahead, but the grammar has not been formally verified with FIRST/FOLLOW sets. |
 
 Recovery is intended to continue parsing after many syntax errors, not to

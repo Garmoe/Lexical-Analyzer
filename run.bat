@@ -48,7 +48,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-parser.exe
+parser.exe ".\Symbol Table" --syntax-only --no-prompt
 set "RESULT=%ERRORLEVEL%"
 popd
 exit /b %RESULT%

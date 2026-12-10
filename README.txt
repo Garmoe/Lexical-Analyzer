@@ -87,22 +87,25 @@ To build the Recursive-Descent parser and run the full lexer-to-parser pipeline:
     gcc -std=c11 -Wall -Wextra -pedantic parser.c semantic.c -o parser.exe
     .\run.bat .\program.rice
 
-The launcher stops if lexing fails. To run the stages separately:
+The launcher stops if lexing fails and runs `parser.exe` with
+`--syntax-only --no-prompt` (checking syntax and writing `Parse Tree.txt`).
+To run the stages separately:
 
     .\lexer.exe .\program.rice
-    .\parser.exe
+    .\parser.exe ".\Symbol Table" --syntax-only --no-prompt
 
 The parser reads the machine-readable token stream embedded in the generated
-"Symbol Table" report. To use a different report or enable parser tracing:
+"Symbol Table" report. To use a different report, enable parser tracing, or
+run full syntax + semantic analysis:
 
     .\parser.exe ".\Symbol Table" --trace
+    .\parser.exe ".\Symbol Table" --parse-tree --semantic-tree
 
-To write the annotated parse tree with computed semantic attributes:
-
-    .\parser.exe ".\Symbol Table" --semantic-tree
-
-The parser writes `Semantic Tree.txt` in the current folder when this option
-is used; a later run replaces that report.
+`--syntax-only` skips semantic analysis and writes `Parse Tree.txt` after syntax
+analysis succeeds; `--parse-tree` also writes `Parse Tree.txt` on normal
+(syntax + semantic) runs. `--semantic-tree` writes `Semantic Tree.txt` in the
+current folder after semantic analysis succeeds (cannot be combined with
+`--syntax-only`). A later run replaces those reports.
 
 After a syntax error, the parser prompts whether to continue recovery. Use
 `--no-prompt` for non-interactive runs.

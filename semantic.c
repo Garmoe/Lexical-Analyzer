@@ -234,14 +234,24 @@ static int print_tree_node(FILE *output,
     return 1;
 }
 
-int semantic_tree_print(FILE *output, const SemanticNode *root) {
+static int print_tree_report(FILE *output,
+                             const char *header,
+                             const SemanticNode *root) {
     if (output == NULL || root == NULL) return 0;
-    if (fputs("Annotated parse tree (semantic attributes):\n", output) == EOF ||
+    if (fputs(header, output) == EOF ||
         !print_tree_node(output, root, 0) ||
         ferror(output)) {
         return 0;
     }
     return 1;
+}
+
+int parse_tree_print(FILE *output, const SemanticNode *root) {
+    return print_tree_report(output, "Parse tree:\n", root);
+}
+
+int semantic_tree_print(FILE *output, const SemanticNode *root) {
+    return print_tree_report(output, "Annotated parse tree (semantic attributes):\n", root);
 }
 
 static SemanticType declared_type(const char *token_kind) {

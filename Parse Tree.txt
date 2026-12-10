@@ -1,0 +1,1454 @@
+Parse tree:
+<program>
+  <data_section>
+    <data_stmt>
+      <method_stmt>
+        <method_call>
+          <ulam_call>
+            [TOKEN_RES_ULAM "ULAM" @2:1]
+            [TOKEN_ACCESSOR ":" @2:5]
+            [TOKEN_RES_ilagay "ilagay" @2:6]
+            [TOKEN_LPAREN "(" @2:12]
+            <arg_list>
+              <expr>
+                <or_expr>
+                  <and_expr>
+                    <equality>
+                      <relational>
+                        <additive>
+                          <term>
+                            <unary>
+                              <power>
+                                <primary>
+                                  [TOKEN_SALITA_LITERAL "\"Adobo\"" @2:13]
+              [TOKEN_SEPARATOR "," @2:20]
+              <expr>
+                <or_expr>
+                  <and_expr>
+                    <equality>
+                      <relational>
+                        <additive>
+                          <term>
+                            <unary>
+                              <power>
+                                <primary>
+                                  [TOKEN_NUMERO_LITERAL "120.00" @2:22]
+            [TOKEN_RPAREN ")" @2:28]
+        [TOKEN_TERMINATOR "." @2:29]
+    <data_stmt>
+      <method_stmt>
+        <method_call>
+          <ulam_call>
+            [TOKEN_RES_ULAM "ULAM" @3:1]
+            [TOKEN_ACCESSOR ":" @3:5]
+            [TOKEN_RES_ilagay "ilagay" @3:6]
+            [TOKEN_LPAREN "(" @3:12]
+            <arg_list>
+              <expr>
+                <or_expr>
+                  <and_expr>
+                    <equality>
+                      <relational>
+                        <additive>
+                          <term>
+                            <unary>
+                              <power>
+                                <primary>
+                                  [TOKEN_SALITA_LITERAL "\"Sinigang\"" @3:13]
+              [TOKEN_SEPARATOR "," @3:23]
+              <expr>
+                <or_expr>
+                  <and_expr>
+                    <equality>
+                      <relational>
+                        <additive>
+                          <term>
+                            <unary>
+                              <power>
+                                <primary>
+                                  [TOKEN_NUMERO_LITERAL "150.00" @3:25]
+            [TOKEN_RPAREN ")" @3:31]
+        [TOKEN_TERMINATOR "." @3:32]
+    <data_stmt>
+      <method_stmt>
+        <method_call>
+          <ulam_call>
+            [TOKEN_RES_ULAM "ULAM" @4:1]
+            [TOKEN_ACCESSOR ":" @4:5]
+            [TOKEN_RES_ilagay "ilagay" @4:6]
+            [TOKEN_LPAREN "(" @4:12]
+            <arg_list>
+              <expr>
+                <or_expr>
+                  <and_expr>
+                    <equality>
+                      <relational>
+                        <additive>
+                          <term>
+                            <unary>
+                              <power>
+                                <primary>
+                                  [TOKEN_SALITA_LITERAL "\"Kañin\"" @4:13]
+              [TOKEN_SEPARATOR "," @4:20]
+              <expr>
+                <or_expr>
+                  <and_expr>
+                    <equality>
+                      <relational>
+                        <additive>
+                          <term>
+                            <unary>
+                              <power>
+                                <primary>
+                                  [TOKEN_NUMERO_LITERAL "15.00" @4:22]
+            [TOKEN_RPAREN ")" @4:27]
+        [TOKEN_TERMINATOR "." @4:28]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_NUMERO "NUMERO" @6:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "bayad_pera" @6:8]
+          [TOKEN_ASSIGNMENT "=" @6:19]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "500.00" @6:21]
+        [TOKEN_TERMINATOR "." @6:27]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_NUMERO "NUMERO" @7:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "bilang_order" @7:8]
+          [TOKEN_ASSIGNMENT "=" @7:21]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "2.00" @7:23]
+        [TOKEN_TERMINATOR "." @7:27]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_NUMERO "NUMERO" @8:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "subtotal" @8:8]
+          [TOKEN_ASSIGNMENT "=" @8:17]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "120.00" @8:19]
+                        [TOKEN_OP_MUL "*" @8:26]
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "bilang_order" @8:28]
+                      [TOKEN_OP_ADD "+" @8:41]
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "15.00" @8:43]
+                        [TOKEN_OP_MUL "*" @8:49]
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "bilang_order" @8:51]
+        [TOKEN_TERMINATOR "." @8:63]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_LETRA "LETRA" @9:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "station" @9:7]
+          [TOKEN_ASSIGNMENT "=" @9:15]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_LETRA_LITERAL "'A'" @9:17]
+        [TOKEN_TERMINATOR "." @9:20]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_SALITA "SALITA" @10:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "customer" @10:8]
+          [TOKEN_ASSIGNMENT "=" @10:17]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_SALITA_LITERAL "\"Maya\"" @10:19]
+        [TOKEN_TERMINATOR "." @10:25]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_NUMERO "NUMERO" @11:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "sukli_barya" @11:8]
+          [TOKEN_ASSIGNMENT "=" @11:20]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_KW_WALA "WALA" @11:22]
+        [TOKEN_TERMINATOR "." @11:26]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_BUO "BUO" @12:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "dami_order" @12:5]
+          [TOKEN_ASSIGNMENT "=" @12:16]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_BUO_LITERAL "2" @12:18]
+        [TOKEN_TERMINATOR "." @12:19]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_BUO "BUO" @13:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "bilang_tao" @13:5]
+          [TOKEN_ASSIGNMENT "=" @13:16]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_BUO_LITERAL "2" @13:18]
+        [TOKEN_TERMINATOR "." @13:19]
+    <data_stmt>
+      <declaration>
+        [TOKEN_KW_KUNDISYON "KUNDISYON" @14:1]
+        <declarator>
+          [TOKEN_IDENTIFIER "may_sapat_na_stock" @14:11]
+          [TOKEN_ASSIGNMENT "=" @14:30]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_RES_TAMA "TAMA" @14:32]
+        [TOKEN_TERMINATOR "." @14:36]
+    <data_stmt>
+      <input_stmt>
+        [TOKEN_KW_BASA "BASA" @15:1]
+        [TOKEN_LPAREN "(" @15:5]
+        [TOKEN_IDENTIFIER "customer" @15:6]
+        [TOKEN_SEPARATOR "," @15:14]
+        <expr>
+          <or_expr>
+            <and_expr>
+              <equality>
+                <relational>
+                  <additive>
+                    <term>
+                      <unary>
+                        <power>
+                          <primary>
+                            [TOKEN_SALITA_LITERAL "\"Pangalan ng customer: \"" @15:16]
+        [TOKEN_RPAREN ")" @15:40]
+        [TOKEN_TERMINATOR "." @15:41]
+  <order_phase>
+    [TOKEN_RES_ORDER "ORDER" @18:1]
+    <block>
+      [TOKEN_LBRACE "{" @18:24]
+      <statement>
+        <method_stmt>
+          <method_call>
+            <resibo_call>
+              [TOKEN_RES_RESIBO "RESIBO" @19:5]
+              [TOKEN_ACCESSOR ":" @19:11]
+              [TOKEN_RES_dagdag "dagdag" @19:12]
+              [TOKEN_LPAREN "(" @19:18]
+              <arg_list>
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_SALITA_LITERAL "\"Adobo\"" @19:19]
+                [TOKEN_SEPARATOR "," @19:26]
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_IDENTIFIER "dami_order" @19:28]
+              [TOKEN_RPAREN ")" @19:38]
+          [TOKEN_TERMINATOR "." @19:39]
+      <statement>
+        <method_stmt>
+          <method_call>
+            <resibo_call>
+              [TOKEN_RES_RESIBO "RESIBO" @20:5]
+              [TOKEN_ACCESSOR ":" @20:11]
+              [TOKEN_RES_dagdag "dagdag" @20:12]
+              [TOKEN_LPAREN "(" @20:18]
+              <arg_list>
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_SALITA_LITERAL "\"Kañin\"" @20:19]
+                [TOKEN_SEPARATOR "," @20:26]
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_IDENTIFIER "dami_order" @20:28]
+              [TOKEN_RPAREN ")" @20:38]
+          [TOKEN_TERMINATOR "." @20:39]
+      <statement>
+        <if_stmt>
+          [TOKEN_KW_KUNG "KUNG" @22:5]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              <method_call>
+                                <ulam_call>
+                                  [TOKEN_RES_ULAM "ULAM" @22:10]
+                                  [TOKEN_ACCESSOR ":" @22:14]
+                                  [TOKEN_RES_meron "meron" @22:15]
+                                  [TOKEN_LPAREN "(" @22:20]
+                                  <arg_list>
+                                    <expr>
+                                      <or_expr>
+                                        <and_expr>
+                                          <equality>
+                                            <relational>
+                                              <additive>
+                                                <term>
+                                                  <unary>
+                                                    <power>
+                                                      <primary>
+                                                        [TOKEN_SALITA_LITERAL "\"Adobo\"" @22:21]
+                                  [TOKEN_RPAREN ")" @22:28]
+                  [TOKEN_REL_EQ "==" @22:30]
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_RES_TAMA "TAMA" @22:33]
+                [TOKEN_LOGIC_AND "&&" @22:38]
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "may_sapat_na_stock" @22:41]
+          <block>
+            [TOKEN_LBRACE "{" @22:60]
+            <statement>
+              <method_stmt>
+                <method_call>
+                  <ulam_call>
+                    [TOKEN_RES_ULAM "ULAM" @23:9]
+                    [TOKEN_ACCESSOR ":" @23:13]
+                    [TOKEN_RES_kumuha "kumuha" @23:14]
+                    [TOKEN_LPAREN "(" @23:20]
+                    <arg_list>
+                      <expr>
+                        <or_expr>
+                          <and_expr>
+                            <equality>
+                              <relational>
+                                <additive>
+                                  <term>
+                                    <unary>
+                                      <power>
+                                        <primary>
+                                          [TOKEN_SALITA_LITERAL "\"Adobo\"" @23:21]
+                    [TOKEN_RPAREN ")" @23:28]
+                [TOKEN_TERMINATOR "." @23:29]
+            <statement>
+              <method_stmt>
+                <method_call>
+                  <ulam_call>
+                    [TOKEN_RES_ULAM "ULAM" @24:9]
+                    [TOKEN_ACCESSOR ":" @24:13]
+                    [TOKEN_RES_kumuha "kumuha" @24:14]
+                    [TOKEN_LPAREN "(" @24:20]
+                    <arg_list>
+                      <expr>
+                        <or_expr>
+                          <and_expr>
+                            <equality>
+                              <relational>
+                                <additive>
+                                  <term>
+                                    <unary>
+                                      <power>
+                                        <primary>
+                                          [TOKEN_SALITA_LITERAL "\"Kañin\"" @24:21]
+                    [TOKEN_RPAREN ")" @24:28]
+                [TOKEN_TERMINATOR "." @24:29]
+            [TOKEN_RBRACE "}" @25:5]
+          [TOKEN_KW_KUNDI "KUNDI" @25:7]
+          <block>
+            [TOKEN_LBRACE "{" @25:13]
+            <statement>
+              <assignment>
+                [TOKEN_IDENTIFIER "may_sapat_na_stock" @26:9]
+                [TOKEN_ASSIGNMENT "=" @26:28]
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_RES_MALI "MALI" @26:30]
+                [TOKEN_TERMINATOR "." @26:34]
+            [TOKEN_RBRACE "}" @27:5]
+      [TOKEN_RBRACE "}" @28:1]
+  <luto_phase>
+    [TOKEN_RES_LUTO "LUTO" @31:1]
+    <block>
+      [TOKEN_LBRACE "{" @31:9]
+      <statement>
+        <method_stmt>
+          <method_call>
+            <resibo_call>
+              [TOKEN_RES_RESIBO "RESIBO" @32:5]
+              [TOKEN_ACCESSOR ":" @32:11]
+              [TOKEN_RES_kalkula "kalkula" @32:12]
+              [TOKEN_LPAREN "(" @32:19]
+              [TOKEN_RPAREN ")" @32:20]
+          [TOKEN_TERMINATOR "." @32:21]
+      <statement>
+        <declaration>
+          [TOKEN_KW_NUMERO "NUMERO" @33:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "buwis" @33:12]
+            [TOKEN_ASSIGNMENT "=" @33:18]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "subtotal" @33:20]
+                          [TOKEN_OP_DIV "/" @33:29]
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_NUMERO_LITERAL "10.00" @33:31]
+          [TOKEN_TERMINATOR "." @33:36]
+      <statement>
+        <declaration>
+          [TOKEN_KW_NUMERO "NUMERO" @34:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "kabuuan" @34:12]
+            [TOKEN_ASSIGNMENT "=" @34:20]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "subtotal" @34:22]
+                        [TOKEN_OP_ADD "+" @34:31]
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "buwis" @34:33]
+          [TOKEN_TERMINATOR "." @34:38]
+      <statement>
+        <declaration>
+          [TOKEN_KW_NUMERO "NUMERO" @35:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "bawas_presyo" @35:12]
+            [TOKEN_ASSIGNMENT "=" @35:25]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                <method_call>
+                                  <resibo_call>
+                                    [TOKEN_RES_RESIBO "RESIBO" @35:27]
+                                    [TOKEN_ACCESSOR ":" @35:33]
+                                    [TOKEN_RES_diskwento "diskwento" @35:34]
+                                    [TOKEN_LPAREN "(" @35:43]
+                                    <arg_list>
+                                      <expr>
+                                        <or_expr>
+                                          <and_expr>
+                                            <equality>
+                                              <relational>
+                                                <additive>
+                                                  <term>
+                                                    <unary>
+                                                      <power>
+                                                        <primary>
+                                                          [TOKEN_NUMERO_LITERAL "10.00" @35:44]
+                                    [TOKEN_RPAREN ")" @35:49]
+          [TOKEN_TERMINATOR "." @35:50]
+      <statement>
+        <declaration>
+          [TOKEN_KW_NUMERO "NUMERO" @36:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "presyo_bawat_order" @36:12]
+            [TOKEN_ASSIGNMENT "=" @36:31]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                <method_call>
+                                  <resibo_call>
+                                    [TOKEN_RES_RESIBO "RESIBO" @36:33]
+                                    [TOKEN_ACCESSOR ":" @36:39]
+                                    [TOKEN_RES_hatian "hatian" @36:40]
+                                    [TOKEN_LPAREN "(" @36:46]
+                                    <arg_list>
+                                      <expr>
+                                        <or_expr>
+                                          <and_expr>
+                                            <equality>
+                                              <relational>
+                                                <additive>
+                                                  <term>
+                                                    <unary>
+                                                      <power>
+                                                        <primary>
+                                                          [TOKEN_IDENTIFIER "bilang_tao" @36:47]
+                                    [TOKEN_RPAREN ")" @36:57]
+          [TOKEN_TERMINATOR "." @36:58]
+      <statement>
+        <declaration>
+          [TOKEN_KW_BUO "BUO" @37:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "tira" @37:9]
+            [TOKEN_ASSIGNMENT "=" @37:14]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "17" @37:16]
+                          [TOKEN_OP_MOD "%" @37:19]
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "5" @37:21]
+          [TOKEN_TERMINATOR "." @37:22]
+      <statement>
+        <declaration>
+          [TOKEN_KW_BUO "BUO" @38:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "tantiya" @38:9]
+            [TOKEN_ASSIGNMENT "=" @38:17]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "2" @38:19]
+                              [TOKEN_OP_POW "^" @38:21]
+                              <power>
+                                <primary>
+                                  [TOKEN_BUO_LITERAL "3" @38:23]
+                          [TOKEN_OP_INTDIV "\\" @38:25]
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "2" @38:27]
+          [TOKEN_TERMINATOR "." @38:28]
+      <statement>
+        <if_stmt>
+          [TOKEN_KW_KUNG "KUNG" @40:5]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "kabuuan" @40:10]
+                  [TOKEN_RES_KATUMBAS "KATUMBAS" @40:18]
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "297.00" @40:27]
+                [TOKEN_LOGIC_AND "&&" @40:34]
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "subtotal" @40:37]
+                    [TOKEN_REL_GT ">" @40:46]
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "0.00" @40:48]
+                [TOKEN_LOGIC_AND "&&" @40:53]
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "subtotal" @41:10]
+                    [TOKEN_REL_LT "<" @41:19]
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "kabuuan" @41:21]
+                [TOKEN_LOGIC_AND "&&" @41:29]
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "subtotal" @41:32]
+                    [TOKEN_REL_LTE "<=" @41:41]
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "kabuuan" @41:44]
+                [TOKEN_LOGIC_AND "&&" @41:52]
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "presyo_bawat_order" @42:10]
+                    [TOKEN_REL_GTE ">=" @42:29]
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "0.00" @42:32]
+          <block>
+            [TOKEN_LBRACE "{" @42:37]
+            <statement>
+              <method_stmt>
+                <method_call>
+                  <resibo_call>
+                    [TOKEN_RES_RESIBO "RESIBO" @43:9]
+                    [TOKEN_ACCESSOR ":" @43:15]
+                    [TOKEN_RES_ilimbag "ilimbag" @43:16]
+                    [TOKEN_LPAREN "(" @43:23]
+                    [TOKEN_RPAREN ")" @43:24]
+                [TOKEN_TERMINATOR "." @43:25]
+            [TOKEN_RBRACE "}" @44:5]
+      [TOKEN_RBRACE "}" @45:1]
+  <hain_phase>
+    [TOKEN_RES_HAIN "HAIN" @48:1]
+    <block>
+      [TOKEN_LBRACE "{" @48:9]
+      <statement>
+        <method_stmt>
+          <method_call>
+            <resibo_call>
+              [TOKEN_RES_RESIBO "RESIBO" @49:5]
+              [TOKEN_ACCESSOR ":" @49:11]
+              [TOKEN_RES_ilimbag "ilimbag" @49:12]
+              [TOKEN_LPAREN "(" @49:19]
+              [TOKEN_RPAREN ")" @49:20]
+          [TOKEN_TERMINATOR "." @49:48]
+      [TOKEN_RBRACE "}" @50:1]
+  <bayad_phase>
+    [TOKEN_RES_BAYAD "BAYAD" @52:1]
+    <block>
+      [TOKEN_LBRACE "{" @52:12]
+      <statement>
+        <declaration>
+          [TOKEN_KW_KUNDISYON "KUNDISYON" @53:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "sapat_ang_bayad" @53:15]
+            [TOKEN_ASSIGNMENT "=" @53:31]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "bayad_pera" @53:33]
+                      [TOKEN_REL_GTE ">=" @53:44]
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "kabuuan" @53:47]
+                  [TOKEN_LOGIC_AND "&&" @53:55]
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "bayad_pera" @54:34]
+                      [TOKEN_REL_GT ">" @54:45]
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "subtotal" @54:47]
+          [TOKEN_TERMINATOR "." @54:55]
+      <statement>
+        <if_stmt>
+          [TOKEN_KW_KUNG "KUNG" @56:5]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "sapat_ang_bayad" @56:10]
+                  [TOKEN_REL_EQ "==" @56:26]
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_RES_TAMA "TAMA" @56:29]
+                [TOKEN_LOGIC_AND "&&" @56:34]
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "bayad_pera" @56:37]
+                  [TOKEN_REL_NEQ "!=" @56:48]
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_NUMERO_LITERAL "0.00" @56:51]
+          <block>
+            [TOKEN_LBRACE "{" @56:56]
+            <statement>
+              <declaration>
+                [TOKEN_KW_NUMERO "NUMERO" @57:9]
+                <declarator>
+                  [TOKEN_IDENTIFIER "sukli" @57:16]
+                  [TOKEN_ASSIGNMENT "=" @57:22]
+                  <expr>
+                    <or_expr>
+                      <and_expr>
+                        <equality>
+                          <relational>
+                            <additive>
+                              <term>
+                                <unary>
+                                  <power>
+                                    <primary>
+                                      <method_call>
+                                        <resibo_call>
+                                          [TOKEN_RES_RESIBO "RESIBO" @57:24]
+                                          [TOKEN_ACCESSOR ":" @57:30]
+                                          [TOKEN_RES_bayaran "bayaran" @57:31]
+                                          [TOKEN_LPAREN "(" @57:38]
+                                          <arg_list>
+                                            <expr>
+                                              <or_expr>
+                                                <and_expr>
+                                                  <equality>
+                                                    <relational>
+                                                      <additive>
+                                                        <term>
+                                                          <unary>
+                                                            <power>
+                                                              <primary>
+                                                                [TOKEN_IDENTIFIER "bayad_pera" @57:39]
+                                          [TOKEN_RPAREN ")" @57:49]
+                [TOKEN_TERMINATOR "." @57:50]
+            <statement>
+              <assignment>
+                [TOKEN_IDENTIFIER "sukli_barya" @58:9]
+                [TOKEN_ASSIGNMENT "=" @58:21]
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_IDENTIFIER "sukli" @58:23]
+                [TOKEN_TERMINATOR "." @58:28]
+            <statement>
+              <if_stmt>
+                [TOKEN_KW_KUNG "KUNG" @60:9]
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                [TOKEN_LOGIC_NOT "!" @60:14]
+                                <unary>
+                                  <power>
+                                    <primary>
+                                      [TOKEN_LPAREN "(" @60:16]
+                                      <expr>
+                                        <or_expr>
+                                          <and_expr>
+                                            <equality>
+                                              <relational>
+                                                <additive>
+                                                  <term>
+                                                    <unary>
+                                                      <power>
+                                                        <primary>
+                                                          [TOKEN_IDENTIFIER "sapat_ang_bayad" @60:17]
+                                              [TOKEN_REL_EQ "==" @60:33]
+                                              <relational>
+                                                <additive>
+                                                  <term>
+                                                    <unary>
+                                                      <power>
+                                                        <primary>
+                                                          [TOKEN_RES_MALI "MALI" @60:36]
+                                      [TOKEN_RPAREN ")" @60:40]
+                      [TOKEN_LOGIC_AND "&&" @60:42]
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_LPAREN "(" @61:14]
+                                    <expr>
+                                      <or_expr>
+                                        <and_expr>
+                                          <equality>
+                                            <relational>
+                                              <additive>
+                                                <term>
+                                                  <unary>
+                                                    <power>
+                                                      <primary>
+                                                        [TOKEN_IDENTIFIER "sukli" @61:15]
+                                              [TOKEN_REL_GTE ">=" @61:21]
+                                              <additive>
+                                                <term>
+                                                  <unary>
+                                                    <power>
+                                                      <primary>
+                                                        [TOKEN_NUMERO_LITERAL "0.00" @61:24]
+                                        [TOKEN_LOGIC_OR "||" @61:29]
+                                        <and_expr>
+                                          <equality>
+                                            <relational>
+                                              <additive>
+                                                <term>
+                                                  <unary>
+                                                    <power>
+                                                      <primary>
+                                                        [TOKEN_IDENTIFIER "bayad_pera" @61:32]
+                                            [TOKEN_REL_EQ "==" @61:43]
+                                            <relational>
+                                              <additive>
+                                                <term>
+                                                  <unary>
+                                                    <power>
+                                                      <primary>
+                                                        [TOKEN_IDENTIFIER "kabuuan" @61:46]
+                                    [TOKEN_RPAREN ")" @61:53]
+                <block>
+                  [TOKEN_LBRACE "{" @61:55]
+                  <statement>
+                    <method_stmt>
+                      <method_call>
+                        <resibo_call>
+                          [TOKEN_RES_RESIBO "RESIBO" @62:13]
+                          [TOKEN_ACCESSOR ":" @62:19]
+                          [TOKEN_RES_ilimbag "ilimbag" @62:20]
+                          [TOKEN_LPAREN "(" @62:27]
+                          [TOKEN_RPAREN ")" @62:28]
+                      [TOKEN_TERMINATOR "." @62:29]
+                  [TOKEN_RBRACE "}" @63:9]
+            [TOKEN_RBRACE "}" @64:5]
+          [TOKEN_KW_KUNDI "KUNDI" @64:7]
+          <block>
+            [TOKEN_LBRACE "{" @64:13]
+            <statement>
+              <method_stmt>
+                <method_call>
+                  <resibo_call>
+                    [TOKEN_RES_RESIBO "RESIBO" @65:9]
+                    [TOKEN_ACCESSOR ":" @65:15]
+                    [TOKEN_RES_ilimbag "ilimbag" @65:16]
+                    [TOKEN_LPAREN "(" @65:23]
+                    [TOKEN_RPAREN ")" @65:24]
+                [TOKEN_TERMINATOR "." @65:25]
+            [TOKEN_RBRACE "}" @66:5]
+      <statement>
+        <declaration>
+          [TOKEN_KW_BUO "BUO" @69:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "natitirang_order" @69:9]
+            [TOKEN_ASSIGNMENT "=" @69:26]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "dami_order" @69:28]
+          [TOKEN_TERMINATOR "." @69:38]
+      <statement>
+        <loop_stmt>
+          <while_loop>
+            [TOKEN_KW_HABANG "HABANG" @70:5]
+            [TOKEN_LPAREN "(" @70:12]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "natitirang_order" @70:13]
+                      [TOKEN_REL_GT ">" @70:30]
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "0" @70:32]
+            [TOKEN_RPAREN ")" @70:33]
+            <block>
+              [TOKEN_LBRACE "{" @70:35]
+              <statement>
+                <assignment>
+                  [TOKEN_IDENTIFIER "natitirang_order" @71:9]
+                  [TOKEN_ASSIGNMENT "=" @71:26]
+                  <expr>
+                    <or_expr>
+                      <and_expr>
+                        <equality>
+                          <relational>
+                            <additive>
+                              <term>
+                                <unary>
+                                  <power>
+                                    <primary>
+                                      [TOKEN_IDENTIFIER "natitirang_order" @71:28]
+                              [TOKEN_OP_SUB "-" @71:45]
+                              <term>
+                                <unary>
+                                  <power>
+                                    <primary>
+                                      [TOKEN_BUO_LITERAL "1" @71:47]
+                  [TOKEN_TERMINATOR "." @71:48]
+              <statement>
+                <if_stmt>
+                  [TOKEN_KW_KUNG "KUNG" @73:9]
+                  <expr>
+                    <or_expr>
+                      <and_expr>
+                        <equality>
+                          <relational>
+                            <additive>
+                              <term>
+                                <unary>
+                                  <power>
+                                    <primary>
+                                      [TOKEN_IDENTIFIER "natitirang_order" @73:14]
+                            [TOKEN_REL_GT ">" @73:31]
+                            <additive>
+                              <term>
+                                <unary>
+                                  <power>
+                                    <primary>
+                                      [TOKEN_BUO_LITERAL "0" @73:33]
+                  <block>
+                    [TOKEN_LBRACE "{" @73:35]
+                    <statement>
+                      <jump_stmt>
+                        [TOKEN_KW_TULOY "TULOY" @74:13]
+                        [TOKEN_TERMINATOR "." @74:18]
+                    [TOKEN_RBRACE "}" @75:9]
+                  [TOKEN_KW_KUNDI "KUNDI" @75:11]
+                  <block>
+                    [TOKEN_LBRACE "{" @75:17]
+                    <statement>
+                      <jump_stmt>
+                        [TOKEN_KW_HINTO "HINTO" @76:13]
+                        [TOKEN_TERMINATOR "." @76:18]
+                    [TOKEN_RBRACE "}" @77:9]
+              [TOKEN_RBRACE "}" @78:5]
+      <statement>
+        <loop_stmt>
+          <repeat_loop>
+            [TOKEN_KW_ULIT "ULIT" @80:5]
+            <block>
+              [TOKEN_LBRACE "{" @80:10]
+              <statement>
+                <method_stmt>
+                  <method_call>
+                    <resibo_call>
+                      [TOKEN_RES_RESIBO "RESIBO" @81:9]
+                      [TOKEN_ACCESSOR ":" @81:15]
+                      [TOKEN_RES_ilimbag "ilimbag" @81:16]
+                      [TOKEN_LPAREN "(" @81:23]
+                      [TOKEN_RPAREN ")" @81:24]
+                  [TOKEN_TERMINATOR "." @81:25]
+              [TOKEN_RBRACE "}" @82:5]
+            [TOKEN_KW_HABANG "HABANG" @82:7]
+            [TOKEN_LPAREN "(" @82:14]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_IDENTIFIER "natitirang_order" @82:15]
+                      [TOKEN_REL_GT ">" @82:32]
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "0" @82:34]
+            [TOKEN_RPAREN ")" @82:35]
+      <statement>
+        <loop_stmt>
+          <para_loop>
+            [TOKEN_KW_PARA "PARA" @84:5]
+            [TOKEN_IDENTIFIER "numero_iterasyon" @84:10]
+            [TOKEN_ASSIGNMENT "=" @84:27]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "1" @84:29]
+            [TOKEN_KW_HANGGANG "HANGGANG" @84:31]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "3" @84:40]
+            [TOKEN_KW_HAKBANG "HAKBANG" @84:42]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "1" @84:50]
+            <block>
+              [TOKEN_LBRACE "{" @84:52]
+              <statement>
+                <method_stmt>
+                  <method_call>
+                    <resibo_call>
+                      [TOKEN_RES_RESIBO "RESIBO" @85:9]
+                      [TOKEN_ACCESSOR ":" @85:15]
+                      [TOKEN_RES_ilimbag "ilimbag" @85:16]
+                      [TOKEN_LPAREN "(" @85:23]
+                      [TOKEN_RPAREN ")" @85:24]
+                  [TOKEN_TERMINATOR "." @85:25]
+              [TOKEN_RBRACE "}" @86:5]
+      <statement>
+        <loop_stmt>
+          <para_loop>
+            [TOKEN_KW_PARA "PARA" @88:5]
+            [TOKEN_IDENTIFIER "segundo_iterasyon" @88:10]
+            [TOKEN_ASSIGNMENT "=" @88:28]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "1" @88:30]
+            [TOKEN_KW_HANGGANG "HANGGANG" @88:32]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_BUO_LITERAL "2" @88:41]
+            <block>
+              [TOKEN_LBRACE "{" @88:43]
+              <statement>
+                <method_stmt>
+                  <method_call>
+                    <resibo_call>
+                      [TOKEN_RES_RESIBO "RESIBO" @89:9]
+                      [TOKEN_ACCESSOR ":" @89:15]
+                      [TOKEN_RES_ilimbag "ilimbag" @89:16]
+                      [TOKEN_LPAREN "(" @89:23]
+                      [TOKEN_RPAREN ")" @89:24]
+                  [TOKEN_TERMINATOR "." @89:25]
+              [TOKEN_RBRACE "}" @90:5]
+      <statement>
+        <declaration>
+          [TOKEN_KW_SALITA "SALITA" @92:5]
+          <declarator>
+            [TOKEN_IDENTIFIER "ulam_pili" @92:12]
+            [TOKEN_ASSIGNMENT "=" @92:22]
+            <expr>
+              <or_expr>
+                <and_expr>
+                  <equality>
+                    <relational>
+                      <additive>
+                        <term>
+                          <unary>
+                            <power>
+                              <primary>
+                                [TOKEN_SALITA_LITERAL "\"Adobo\"" @92:24]
+          [TOKEN_TERMINATOR "." @92:31]
+      <statement>
+        <case_stmt>
+          [TOKEN_KW_PILI "PILI" @93:5]
+          [TOKEN_LPAREN "(" @93:10]
+          <expr>
+            <or_expr>
+              <and_expr>
+                <equality>
+                  <relational>
+                    <additive>
+                      <term>
+                        <unary>
+                          <power>
+                            <primary>
+                              [TOKEN_IDENTIFIER "ulam_pili" @93:11]
+          [TOKEN_RPAREN ")" @93:20]
+          [TOKEN_LBRACE "{" @93:22]
+          <case_clause>
+            [TOKEN_KW_KASO "KASO" @94:9]
+            [TOKEN_SALITA_LITERAL "\"Adobo\"" @94:14]
+            [TOKEN_ACCESSOR ":" @94:21]
+            <block>
+              [TOKEN_LBRACE "{" @94:23]
+              <statement>
+                <method_stmt>
+                  <method_call>
+                    <resibo_call>
+                      [TOKEN_RES_RESIBO "RESIBO" @95:13]
+                      [TOKEN_ACCESSOR ":" @95:19]
+                      [TOKEN_RES_ilimbag "ilimbag" @95:20]
+                      [TOKEN_LPAREN "(" @95:27]
+                      <arg_list>
+                        <expr>
+                          <or_expr>
+                            <and_expr>
+                              <equality>
+                                <relational>
+                                  <additive>
+                                    <term>
+                                      <unary>
+                                        <power>
+                                          <primary>
+                                            [TOKEN_SALITA_LITERAL "\"Napili: \"" @95:28]
+                                    [TOKEN_OP_ADD "+" @95:39]
+                                    <term>
+                                      <unary>
+                                        <power>
+                                          <primary>
+                                            [TOKEN_IDENTIFIER "ulam_pili" @95:41]
+                      [TOKEN_RPAREN ")" @95:50]
+                  [TOKEN_TERMINATOR "." @95:51]
+              [TOKEN_RBRACE "}" @96:9]
+          <case_clause>
+            [TOKEN_KW_KASO "KASO" @97:9]
+            [TOKEN_SALITA_LITERAL "\"Sinigang\"" @97:14]
+            [TOKEN_ACCESSOR ":" @97:24]
+            <block>
+              [TOKEN_LBRACE "{" @97:26]
+              <statement>
+                <method_stmt>
+                  <method_call>
+                    <resibo_call>
+                      [TOKEN_RES_RESIBO "RESIBO" @98:13]
+                      [TOKEN_ACCESSOR ":" @98:19]
+                      [TOKEN_RES_ilimbag "ilimbag" @98:20]
+                      [TOKEN_LPAREN "(" @98:27]
+                      <arg_list>
+                        <expr>
+                          <or_expr>
+                            <and_expr>
+                              <equality>
+                                <relational>
+                                  <additive>
+                                    <term>
+                                      <unary>
+                                        <power>
+                                          <primary>
+                                            [TOKEN_SALITA_LITERAL "\"Napili: \"" @98:28]
+                                    [TOKEN_OP_ADD "+" @98:39]
+                                    <term>
+                                      <unary>
+                                        <power>
+                                          <primary>
+                                            [TOKEN_IDENTIFIER "ulam_pili" @98:41]
+                      [TOKEN_RPAREN ")" @98:50]
+                  [TOKEN_TERMINATOR "." @98:51]
+              [TOKEN_RBRACE "}" @99:9]
+          <default_clause>
+            [TOKEN_KW_IBA "IBA" @100:9]
+            [TOKEN_ACCESSOR ":" @100:12]
+            <block>
+              [TOKEN_LBRACE "{" @100:14]
+              <statement>
+                <method_stmt>
+                  <method_call>
+                    <resibo_call>
+                      [TOKEN_RES_RESIBO "RESIBO" @101:13]
+                      [TOKEN_ACCESSOR ":" @101:19]
+                      [TOKEN_RES_ilimbag "ilimbag" @101:20]
+                      [TOKEN_LPAREN "(" @101:27]
+                      <arg_list>
+                        <expr>
+                          <or_expr>
+                            <and_expr>
+                              <equality>
+                                <relational>
+                                  <additive>
+                                    <term>
+                                      <unary>
+                                        <power>
+                                          <primary>
+                                            [TOKEN_SALITA_LITERAL "\"Walang katugmang ulam.\"" @101:28]
+                      [TOKEN_RPAREN ")" @101:52]
+                  [TOKEN_TERMINATOR "." @101:53]
+              [TOKEN_RBRACE "}" @102:9]
+          [TOKEN_RBRACE "}" @103:5]
+      <statement>
+        <method_stmt>
+          <method_call>
+            <ulam_call>
+              [TOKEN_RES_ULAM "ULAM" @105:5]
+              [TOKEN_ACCESSOR ":" @105:9]
+              [TOKEN_RES_bawas "bawas" @105:10]
+              [TOKEN_LPAREN "(" @105:15]
+              <arg_list>
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_SALITA_LITERAL "\"Adobo\"" @105:16]
+                [TOKEN_SEPARATOR "," @105:23]
+                <expr>
+                  <or_expr>
+                    <and_expr>
+                      <equality>
+                        <relational>
+                          <additive>
+                            <term>
+                              <unary>
+                                <power>
+                                  <primary>
+                                    [TOKEN_IDENTIFIER "dami_order" @105:25]
+              [TOKEN_RPAREN ")" @105:35]
+          [TOKEN_TERMINATOR "." @105:36]
+      <statement>
+        <method_stmt>
+          <method_call>
+            <resibo_call>
+              [TOKEN_RES_RESIBO "RESIBO" @106:5]
+              [TOKEN_ACCESSOR ":" @106:11]
+              [TOKEN_RES_linisin "linisin" @106:12]
+              [TOKEN_LPAREN "(" @106:19]
+              [TOKEN_RPAREN ")" @106:20]
+          [TOKEN_TERMINATOR "." @106:21]
+      [TOKEN_RBRACE "}" @107:1]
+  [TOKEN_EOF "EOF" @107:2]

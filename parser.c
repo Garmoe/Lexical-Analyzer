@@ -15,6 +15,7 @@
 #include "lexer.c"
 #include "semantic.h"
 
+#define PARSE_TREE_FILE "Parse Tree.txt"
 #define SEMANTIC_TREE_FILE "Semantic Tree.txt"
 
 /* ================================================================= */
@@ -248,26 +249,48 @@ static int is_statement_start(TokenKind k) {
            k == TOKEN_KIND_RES_TAMA;
 }
 
+static int is_phase_start(TokenKind k) {
+    return k == TOKEN_KIND_RES_ORDER || k == TOKEN_KIND_RES_LUTO ||
+           k == TOKEN_KIND_RES_HAIN  || k == TOKEN_KIND_RES_BAYAD;
+}
+
 static void synchronize(Parser *p) {
     p->panic_mode = 0;
     /* Skip malformed input until a boundary where parsing can resume. */
     while (current(p)->kind != TOKEN_KIND_EOF) {
+        TokenKind k = current(p)->kind;
         /* Skip to likely statement/phase boundaries (synchronizing tokens). */
-        if (current(p)->kind == TOKEN_KIND_TERMINATOR) {
+        if (k == TOKEN_KIND_TERMINATOR) {
             advance(p);
             return;
         }
-        if (current(p)->kind == TOKEN_KIND_RBRACE) {
-            return;
-        }
-        if (is_statement_start(current(p)->kind) ||
-            current(p)->kind == TOKEN_KIND_RES_ORDER ||
-            current(p)->kind == TOKEN_KIND_RES_LUTO  ||
-            current(p)->kind == TOKEN_KIND_RES_HAIN  ||
-            current(p)->kind == TOKEN_KIND_RES_BAYAD) {
+        if (k == TOKEN_KIND_RBRACE || is_phase_start(k) || is_statement_start(k)) {
             return;
         }
         advance(p);
+    }
+}
+
+/* Recover from a malformed block header up to '{', '}', or a phase boundary. */
+static void synchronize_to_block(Parser *p) {
+    p->panic_mode = 0;
+    while (current(p)->kind != TOKEN_KIND_EOF) {
+        TokenKind k = current(p)->kind;
+        if (k == TOKEN_KIND_LBRACE || k == TOKEN_KIND_RBRACE || is_phase_start(k)) {
+            return;
+        }
+        if (k == TOKEN_KIND_TERMINATOR) {
+            advance(p);
+            return;
+        }
+        advance(p);
+    }
+}
+
+/* Finish a statement cleanly if an error left panic_mode active. */
+static void finish_statement_recovery(Parser *p) {
+    if (p->panic_mode) {
+        synchronize(p);
     }
 }
 
@@ -275,19 +298,22 @@ static void synchronize(Parser *p) {
 /* 1. PROGRAM STRUCTURE: grammar productions become parsing routines */
 /* ================================================================= */
 
-/* PD-03: Braced blocks repeat statements until the closing brace. */
+/* Braced blocks repeat statements until the closing brace. */
 /* <block> -> "{" { <statement> } "}" (Sebesta Chapter 4 while loop) */
 /* Parse the block body until its closing-brace lookahead. */
 static void parse_block(Parser *p) {
     trace_enter(p, "block");
     expect(p, TOKEN_KIND_LBRACE, "Expected '{' to begin block.");
-    /* This loop implements { <statement> }; the guard prevents recovery stalls. */
-    while (current(p)->kind != TOKEN_KIND_RBRACE && current(p)->kind != TOKEN_KIND_EOF) {
+    /* This loop implements { <statement> }; stop at '}' or the next phase. */
+    while (current(p)->kind != TOKEN_KIND_RBRACE &&
+           current(p)->kind != TOKEN_KIND_EOF &&
+           !is_phase_start(current(p)->kind)) {
         size_t previous_pos = p->pos;
         parse_statement(p);
         if (p->pos == previous_pos &&
             current(p)->kind != TOKEN_KIND_RBRACE &&
-            current(p)->kind != TOKEN_KIND_EOF) {
+            current(p)->kind != TOKEN_KIND_EOF &&
+            !is_phase_start(current(p)->kind)) {
             advance(p);
         }
     }
@@ -298,32 +324,56 @@ static void parse_block(Parser *p) {
 /* <order_phase> -> ORDER [ <noise> ] <block> */
 static void parse_order_phase(Parser *p) {
     trace_enter(p, "order_phase");
+    p->panic_mode = 0;
     expect(p, TOKEN_KIND_RES_ORDER, "Expected 'ORDER' phase.");
-    parse_block(p);
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
+    if (current(p)->kind == TOKEN_KIND_LBRACE || !is_phase_start(current(p)->kind)) {
+        parse_block(p);
+    }
     trace_exit(p, "order_phase");
 }
 
 /* <luto_phase> -> LUTO [ <noise> ] <block> */
 static void parse_luto_phase(Parser *p) {
     trace_enter(p, "luto_phase");
+    p->panic_mode = 0;
     expect(p, TOKEN_KIND_RES_LUTO, "Expected 'LUTO' phase.");
-    parse_block(p);
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
+    if (current(p)->kind == TOKEN_KIND_LBRACE || !is_phase_start(current(p)->kind)) {
+        parse_block(p);
+    }
     trace_exit(p, "luto_phase");
 }
 
 /* <hain_phase> -> HAIN [ <noise> ] <block> */
 static void parse_hain_phase(Parser *p) {
     trace_enter(p, "hain_phase");
+    p->panic_mode = 0;
     expect(p, TOKEN_KIND_RES_HAIN, "Expected 'HAIN' phase.");
-    parse_block(p);
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
+    if (current(p)->kind == TOKEN_KIND_LBRACE || !is_phase_start(current(p)->kind)) {
+        parse_block(p);
+    }
     trace_exit(p, "hain_phase");
 }
 
 /* <bayad_phase> -> BAYAD [ <noise> ] <block> */
 static void parse_bayad_phase(Parser *p) {
     trace_enter(p, "bayad_phase");
+    p->panic_mode = 0;
     expect(p, TOKEN_KIND_RES_BAYAD, "Expected 'BAYAD' phase.");
-    parse_block(p);
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
+    if (current(p)->kind == TOKEN_KIND_LBRACE || !is_phase_start(current(p)->kind)) {
+        parse_block(p);
+    }
     trace_exit(p, "bayad_phase");
 }
 
@@ -349,6 +399,7 @@ static void parse_declaration(Parser *p) {
     if (!is_type(current(p)->kind)) {
         syntax_error(p, "Expected data type (SALITA, NUMERO, BUO, LETRA, KUNDISYON).");
         synchronize(p);
+        trace_exit(p, "declaration");
         return;
     }
     advance(p); /* consume type */
@@ -358,6 +409,7 @@ static void parse_declaration(Parser *p) {
         parse_declarator(p);
     }
     expect(p, TOKEN_KIND_TERMINATOR, "Expected '.' at end of declaration.");
+    finish_statement_recovery(p);
     trace_exit(p, "declaration");
 }
 
@@ -366,8 +418,11 @@ static void parse_assignment(Parser *p) {
     trace_enter(p, "assignment");
     expect(p, TOKEN_KIND_IDENTIFIER, "Expected identifier.");
     expect(p, TOKEN_KIND_ASSIGNMENT, "Expected '=' in assignment.");
-    parse_expr(p);
+    if (!p->panic_mode) {
+        parse_expr(p);
+    }
     expect(p, TOKEN_KIND_TERMINATOR, "Expected '.' at end of assignment.");
+    finish_statement_recovery(p);
     trace_exit(p, "assignment");
 }
 
@@ -375,20 +430,23 @@ static void parse_assignment(Parser *p) {
 /* 3. BUILT-IN METHOD CALLS                                          */
 /* ================================================================= */
 
-/* PD-07: Input and built-in calls form data statements and expressions. */
+/* Input and built-in calls form data statements and expressions. */
 /* <input_stmt> -> BASA "(" IDENTIFIER [ "," <expr> ] ")" "." */
 static void parse_input_stmt(Parser *p) {
     trace_enter(p, "input_stmt");
     expect(p, TOKEN_KIND_KW_BASA, "Expected 'BASA'.");
     expect(p, TOKEN_KIND_LPAREN, "Expected '(' after 'BASA'.");
-    expect(p, TOKEN_KIND_IDENTIFIER, "Expected an identifier as the input target.");
+    if (!p->panic_mode) {
+        expect(p, TOKEN_KIND_IDENTIFIER, "Expected an identifier as the input target.");
+    }
     /* A comma introduces the optional prompt expression. */
-    if (current(p)->kind == TOKEN_KIND_SEPARATOR) {
+    if (!p->panic_mode && current(p)->kind == TOKEN_KIND_SEPARATOR) {
         advance(p);
         parse_expr(p);
     }
     expect(p, TOKEN_KIND_RPAREN, "Expected ')' after input arguments.");
     expect(p, TOKEN_KIND_TERMINATOR, "Expected '.' at end of input statement.");
+    finish_statement_recovery(p);
     trace_exit(p, "input_stmt");
 }
 
@@ -410,6 +468,11 @@ static void parse_ulam_call(Parser *p) {
     expect(p, TOKEN_KIND_ACCESSOR, "Expected ':' after 'ULAM'.");
     if (!is_ulam_method(current(p)->kind)) {
         syntax_error(p, "Expected valid ULAM method (ilagay, meron, kumuha, bawas).");
+        if (current(p)->kind != TOKEN_KIND_LPAREN &&
+            current(p)->kind != TOKEN_KIND_TERMINATOR &&
+            current(p)->kind != TOKEN_KIND_EOF) {
+            advance(p);
+        }
     } else {
         advance(p);
     }
@@ -431,6 +494,11 @@ static void parse_resibo_call(Parser *p) {
     expect(p, TOKEN_KIND_ACCESSOR, "Expected ':' after 'RESIBO'.");
     if (!is_resibo_method(current(p)->kind)) {
         syntax_error(p, "Expected valid RESIBO method (dagdag, bawas, kalkula, diskwento, bayaran, ilimbag, linisin, hatian).");
+        if (current(p)->kind != TOKEN_KIND_LPAREN &&
+            current(p)->kind != TOKEN_KIND_TERMINATOR &&
+            current(p)->kind != TOKEN_KIND_EOF) {
+            advance(p);
+        }
     } else {
         advance(p);
     }
@@ -462,11 +530,12 @@ static void parse_method_stmt(Parser *p) {
     trace_enter(p, "method_stmt");
     parse_method_call(p);
     expect(p, TOKEN_KIND_TERMINATOR, "Expected '.' at end of method statement.");
+    finish_statement_recovery(p);
     trace_exit(p, "method_stmt");
 }
 
 /* <data_stmt> -> <declaration> | <assignment> | <input_stmt> | <method_stmt> */
-/* PD-02: The optional data section dispatches these declarations and statements. */
+/* The optional data section dispatches these declarations and statements. */
 static void parse_data_stmt(Parser *p) {
     trace_enter(p, "data_stmt");
     TokenKind k = current(p)->kind;
@@ -508,13 +577,16 @@ static void parse_data_section(Parser *p) {
 /* 4. CONTROL FLOW: choose alternatives using the current lookahead  */
 /* ================================================================= */
 
-/* PD-05: Conditional, case, loop, jump, and null-statement productions. */
+/* Conditional, case, loop, jump, and null-statement productions. */
 /* <if_stmt> -> KUNG <expr> <block> [ KUNDI ( <if_stmt> | <block> ) ] */
 /* KUNDI selects the optional else branch; otherwise the if ends. */
 static void parse_if_stmt(Parser *p) {
     trace_enter(p, "if_stmt");
     expect(p, TOKEN_KIND_KW_KUNG, "Expected 'KUNG'.");
     parse_expr(p);
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
     parse_block(p);
     if (current(p)->kind == TOKEN_KIND_KW_KUNDI) {
         advance(p); /* consume KUNDI */
@@ -539,6 +611,9 @@ static void parse_case_clause(Parser *p) {
         syntax_error(p, "Expected a literal after 'KASO'.");
     }
     expect(p, TOKEN_KIND_ACCESSOR, "Expected ':' after case value.");
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
     parse_block(p);
     trace_exit(p, "case_clause");
 }
@@ -548,6 +623,9 @@ static void parse_default_clause(Parser *p) {
     trace_enter(p, "default_clause");
     expect(p, TOKEN_KIND_KW_IBA, "Expected 'IBA'.");
     expect(p, TOKEN_KIND_ACCESSOR, "Expected ':' after 'IBA'.");
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
     parse_block(p);
     trace_exit(p, "default_clause");
 }
@@ -557,8 +635,13 @@ static void parse_case_stmt(Parser *p) {
     trace_enter(p, "case_stmt");
     expect(p, TOKEN_KIND_KW_PILI, "Expected 'PILI'.");
     expect(p, TOKEN_KIND_LPAREN, "Expected '(' after 'PILI'.");
-    parse_expr(p);
+    if (!p->panic_mode) {
+        parse_expr(p);
+    }
     expect(p, TOKEN_KIND_RPAREN, "Expected ')' after selector expression.");
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
     expect(p, TOKEN_KIND_LBRACE, "Expected '{' before case clauses.");
     if (current(p)->kind != TOKEN_KIND_KW_KASO) {
         syntax_error(p, "Expected at least one 'KASO' clause.");
@@ -571,6 +654,7 @@ static void parse_case_stmt(Parser *p) {
         parse_default_clause(p);
     }
     expect(p, TOKEN_KIND_RBRACE, "Expected '}' after case clauses.");
+    finish_statement_recovery(p);
     trace_exit(p, "case_stmt");
 }
 
@@ -581,6 +665,9 @@ static void parse_habang_loop(Parser *p) {
     expect(p, TOKEN_KIND_LPAREN, "Expected '(' after 'HABANG'.");
     parse_expr(p);
     expect(p, TOKEN_KIND_RPAREN, "Expected ')' after loop condition.");
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
+    }
     parse_block(p);
     trace_exit(p, "while_loop");
 }
@@ -592,8 +679,11 @@ static void parse_repeat_loop(Parser *p) {
     parse_block(p);
     expect(p, TOKEN_KIND_KW_HABANG, "Expected 'HABANG' after the 'ULIT' block.");
     expect(p, TOKEN_KIND_LPAREN, "Expected '(' before the post-test condition.");
-    parse_expr(p);
+    if (!p->panic_mode) {
+        parse_expr(p);
+    }
     expect(p, TOKEN_KIND_RPAREN, "Expected ')' after loop condition.");
+    finish_statement_recovery(p);
     trace_exit(p, "repeat_loop");
 }
 
@@ -612,6 +702,9 @@ static void parse_para_loop(Parser *p) {
     if (current(p)->kind == TOKEN_KIND_KW_HAKBANG) {
         advance(p);
         parse_expr(p);
+    }
+    if (p->panic_mode && current(p)->kind != TOKEN_KIND_LBRACE) {
+        synchronize_to_block(p);
     }
     parse_block(p);
     trace_exit(p, "para_loop");
@@ -642,6 +735,7 @@ static void parse_jump_stmt(Parser *p) {
         syntax_error(p, "Expected 'HINTO' or 'TULOY'.");
     }
     expect(p, TOKEN_KIND_TERMINATOR, "Expected '.' after jump statement.");
+    finish_statement_recovery(p);
     trace_exit(p, "jump_stmt");
 }
 
@@ -656,6 +750,7 @@ static void parse_null_stmt(Parser *p) {
         syntax_error(p, "Expected 'WALA', 'MALI', or 'TAMA'.");
     }
     expect(p, TOKEN_KIND_TERMINATOR, "Expected '.' after statement.");
+    finish_statement_recovery(p);
     trace_exit(p, "null_stmt");
 }
 
@@ -665,7 +760,7 @@ static void parse_null_stmt(Parser *p) {
  *
  * <statement> -> <declaration> | <assignment> | <input_stmt> | <method_stmt> | <if_stmt>
                 | <case_stmt> | <loop_stmt> | <jump_stmt> | <null_stmt> */
-/* PD-04: The first lookahead token selects the statement production. */
+/* The first lookahead token selects the statement production. */
 /* Dispatch a statement production using its first token. */
 static void parse_statement(Parser *p) {
     trace_enter(p, "statement");
@@ -831,7 +926,7 @@ static void parse_or_expr(Parser *p) {
     trace_exit(p, "or_expr");
 }
 
-/* PD-06: Expression diagrams follow these routines from OR to primary. */
+/* Expression parsing descends from logical OR down to primary. */
 /* <expr> -> <or_expr> */
 static void parse_expr(Parser *p) {
     trace_enter(p, "expr");
@@ -843,7 +938,7 @@ static void parse_expr(Parser *p) {
 /* 6. PROGRAM ENTRY AND TOKEN-STREAM PIPELINE                         */
 /* ================================================================= */
 
-/* PD-01: Parse optional data, required phases, trailing statements, then EOF. */
+/* Parse optional data, required phases, trailing statements, then EOF. */
 /* 6.1 Parse the required phases and ensure the input ends at EOF. */
 /* <program> -> <data_section> <order_phase> <luto_phase> <hain_phase> <bayad_phase> [ { <statement> } ] */
 /* Start production; its required phases are parsed in fixed order. */
@@ -1034,13 +1129,47 @@ malformed_record:
     return 1;
 }
 
+typedef int (*TreePrintFn)(FILE *output, const SemanticNode *root);
+
+static int write_tree_report(const char *path,
+                             const char *label,
+                             const char *success_label,
+                             TreePrintFn printer,
+                             const SemanticNode *root) {
+    FILE *tree_output = fopen(path, "w");
+    int write_succeeded;
+    int close_succeeded;
+
+    if (tree_output == NULL) {
+        fprintf(stderr, "Cannot create %s report '%s': %s\n",
+                label, path, strerror(errno));
+        return 0;
+    }
+    write_succeeded = printer(tree_output, root);
+    close_succeeded = fclose(tree_output) == 0;
+    if (!write_succeeded) {
+        fprintf(stderr, "Error writing %s report '%s'.\n", label, path);
+    }
+    if (!close_succeeded) {
+        fprintf(stderr, "Error closing %s report '%s'.\n", label, path);
+    }
+    if (!write_succeeded || !close_succeeded) {
+        return 0;
+    }
+    printf("%s written to '%s'.\n", success_label, path);
+    return 1;
+}
+
 /* 6.5 Configure, run, and report syntax and semantic analysis. */
 int main(int argc, char **argv) {
     int trace = 0;
     int prompt_on_error = 1;
+    int syntax_only = 0;
+    int show_parse_tree = 0;
     int semantic_failed = 0;
     int semantic_ran = 0;
     int show_semantic_tree = 0;
+    int tree_write_failed = 0;
     const char *table_path = SYMBOL_TABLE_FILE;
     int table_path_set = 0;
     TokenList token_list;
@@ -1055,17 +1184,27 @@ int main(int argc, char **argv) {
             trace = 1;
         } else if (strcmp(argv[i], "--no-prompt") == 0) {
             prompt_on_error = 0;
+        } else if (strcmp(argv[i], "--syntax-only") == 0) {
+            syntax_only = 1;
+            show_parse_tree = 1;
+        } else if (strcmp(argv[i], "--parse-tree") == 0) {
+            show_parse_tree = 1;
         } else if (strcmp(argv[i], "--semantic-tree") == 0) {
             show_semantic_tree = 1;
-        } else if (!table_path_set) {
+        } else if (argv[i][0] != '-' && !table_path_set) {
             table_path = argv[i];
             table_path_set = 1;
         } else {
             fprintf(stderr,
-                    "Usage: %s [symbol-table-file] [--trace] [--no-prompt] [--semantic-tree]\n",
+                    "Usage: %s [symbol-table-file] [--trace] [--no-prompt] [--syntax-only] [--parse-tree] [--semantic-tree]\n",
                     argv[0]);
             return EXIT_FAILURE;
         }
+    }
+
+    if (syntax_only && show_semantic_tree) {
+        fprintf(stderr, "Cannot combine --syntax-only and --semantic-tree.\n");
+        return EXIT_FAILURE;
     }
 
     token_list_init(&token_list);
@@ -1093,41 +1232,39 @@ int main(int argc, char **argv) {
     int had_error = (p.error_count > 0);
     if (!had_error && !p.stop_requested) {
         if (p.tree_error || p.syntax_tree == NULL || p.current_tree_node != NULL) {
-            fprintf(stderr, "Semantic analysis cannot run because the parser structure is incomplete.\n");
-            semantic_failed = 1;
-        } else if (!semantic_analyze(p.syntax_tree, &semantic_error_count)) {
-            semantic_failed = 1;
+            fprintf(stderr, "%s cannot run because the parser structure is incomplete.\n",
+                    syntax_only ? "Parse tree output" : "Semantic analysis");
+            if (syntax_only) {
+                tree_write_failed = 1;
+            } else {
+                semantic_failed = 1;
+            }
         } else {
-            semantic_ran = 1;
+            if (show_parse_tree &&
+                !write_tree_report(PARSE_TREE_FILE, "parse tree", "Parse tree",
+                                   parse_tree_print, p.syntax_tree)) {
+                tree_write_failed = 1;
+            }
+            if (!syntax_only) {
+                if (!semantic_analyze(p.syntax_tree, &semantic_error_count)) {
+                    semantic_failed = 1;
+                } else {
+                    semantic_ran = 1;
+                }
+            }
         }
     }
-    if (show_semantic_tree && semantic_ran) {
-        FILE *tree_output = fopen(SEMANTIC_TREE_FILE, "w");
-        if (tree_output == NULL) {
-            fprintf(stderr, "Cannot create semantic tree report '%s': %s\n",
-                    SEMANTIC_TREE_FILE, strerror(errno));
-            semantic_failed = 1;
-        } else {
-            int write_succeeded = semantic_tree_print(tree_output, p.syntax_tree);
-            int close_succeeded = fclose(tree_output) == 0;
-            if (!write_succeeded) {
-                fprintf(stderr, "Error writing semantic tree report '%s'.\n",
-                        SEMANTIC_TREE_FILE);
-                semantic_failed = 1;
-            }
-            if (!close_succeeded) {
-                fprintf(stderr, "Error closing semantic tree report '%s'.\n",
-                        SEMANTIC_TREE_FILE);
-                semantic_failed = 1;
-            }
-            if (write_succeeded && close_succeeded) {
-                printf("Annotated parse tree written to '%s'.\n", SEMANTIC_TREE_FILE);
-            }
-        }
+    if (show_semantic_tree && semantic_ran &&
+        !write_tree_report(SEMANTIC_TREE_FILE, "semantic tree", "Annotated parse tree",
+                           semantic_tree_print, p.syntax_tree)) {
+        semantic_failed = 1;
     }
     if (p.stop_requested) {
         fprintf(stderr, "Syntax analysis stopped at the user's request.\n");
-    } else if (!had_error && !semantic_failed && semantic_error_count == 0) {
+    } else if (!had_error && !tree_write_failed && syntax_only) {
+        printf("Syntax analysis completed successfully. Lexer symbol table '%s' is valid.\n",
+               table_path);
+    } else if (!had_error && !tree_write_failed && !semantic_failed && semantic_error_count == 0) {
         printf("Syntax and semantic analysis completed successfully. Lexer symbol table '%s' is valid.\n",
                table_path);
     } else if (had_error) {
@@ -1140,6 +1277,6 @@ int main(int argc, char **argv) {
     /* 6.5.5 Release the retained syntax tree and loaded tokens. */
     semantic_tree_free(p.syntax_tree);
     token_list_free(&token_list);
-    return had_error || semantic_failed || semantic_error_count > 0
+    return had_error || tree_write_failed || semantic_failed || semantic_error_count > 0
         ? EXIT_FAILURE : EXIT_SUCCESS;
 }

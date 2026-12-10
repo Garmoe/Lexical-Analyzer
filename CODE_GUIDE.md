@@ -72,8 +72,7 @@ main() assembles "Symbol Table"
 | [`LEXER_TRANSITION_DIAGRAM.txt`](./LEXER_TRANSITION_DIAGRAM.txt) | Static lexer DFA transition reference.                                                                                 |
 | [`parser.c`](./parser.c)                                       | Recursive-descent syntax analyzer; consumes the parser token stream from `Symbol Table`.                               |
 | [`PARSER_CODE_GUIDE.md`](./PARSER_CODE_GUIDE.md)               | Parser grammar, token-stream contract, run instructions, and limitations.                                              |
-| [`PARSER_TRANSITION_DIAGRAM.txt`](./PARSER_TRANSITION_DIAGRAM.txt) | Grammar-level transition diagrams mapped to the recursive-descent parser.                                               |
-| [`run.bat`](./run.bat)                                         | Runs the lexer and then the parser, stopping if lexing fails.                                                           |
+| [`run.bat`](./run.bat)                                         | Runs the lexer and then the parser (`--syntax-only --no-prompt`), stopping if lexing fails.                             |
 
 ### 2.3 Source sections and key functions
 
@@ -269,8 +268,8 @@ analyzer. It reads the machine-readable token stream that section 6 appends to
 
 ```powershell
 .\lexer.exe .\program.rice
-gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
-.\parser.exe
+gcc -std=c11 -Wall -Wextra -pedantic parser.c semantic.c -o parser.exe
+.\parser.exe ".\Symbol Table" --syntax-only --no-prompt
 ```
 
 To select a report or enable tracing:
