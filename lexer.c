@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 
 #define SYMBOL_TABLE_FILE "Symbol Table"
-#define EXTENSION_ERROR_MESSAGE "Input must use the .rice file extension"
+#define EXTENSION_ERROR_MESSAGE "Input must use the .rice file extension."
 
 /* ================================================================= */
 /* 1. TOKEN DEFINITIONS                                              */
@@ -104,7 +104,6 @@ typedef struct {
     int state;
     TokenKind kind;
     char classification[32];
-    int ignored;
 } AcceptingState;
 
 
@@ -117,7 +116,6 @@ enum {
     CLASS_DIGIT = 257,
     CLASS_UNDERSCORE = 258,
     CLASS_WHITESPACE = 259,
-    CLASS_ANY = 260,
     CLASS_SYMBOL = 261
 };
 
@@ -125,7 +123,6 @@ int dfa_char_class(int c);
 const char *dfa_char_class_label(int c);
 
 enum {
-    /* TD-01/TD-03/TD-04: accepting and intermediate scanner states. */
     STATE_START = 0,
     STATE_IDENTIFIER = 900,
     STATE_INTEGER = 901,
@@ -135,7 +132,8 @@ enum {
     STATE_ERROR = 905,
     STATE_CHAR = 906,
     STATE_STRING_END = 907,
-    STATE_CHAR_END = 908
+    STATE_CHAR_END = 908,
+    STATE_CHAR_READ = 909
 };
 
 int dfa_is_filipino_letter(const unsigned char *source, size_t position, size_t length);
@@ -151,8 +149,7 @@ static int is_identifier_part(int character) {
 
 int dfa_is_whitespace(int character);
 
-static TokenList *g_token_collector = NULL;
-static void emit_token_record(TokenKind kind, const char *lexeme, size_t line, size_t column);
+static int emit_token_record(TokenList *collector, TokenKind kind, const char *lexeme, size_t line, size_t column);
 
 int dfa_char_class(int c) {
     if (isalpha((unsigned char)c)) return CLASS_ALPHA;
@@ -180,7 +177,7 @@ void dfa_write_symbol_span(FILE *out, const char *type, const char *lexeme, size
 void dfa_write_symbol(FILE *out, TokenKind kind, const char *lexeme);
 void dfa_write_acceptance_span(FILE *out, const char *lexeme, size_t length, TokenKind kind, const char *classification, int state);
 void dfa_write_acceptance(FILE *out, const char *lexeme, TokenKind kind, const char *classification, int state);
-void dfa_report_error(FILE *out, size_t line, size_t column, const char *message);
+void dfa_report_error(FILE *out, TokenList *collector, size_t line, size_t column, const char *lexeme, size_t lexeme_length, const char *message);
 
 
 /* ================================================================= */
@@ -188,14 +185,13 @@ void dfa_report_error(FILE *out, size_t line, size_t column, const char *message
 /* ================================================================= */
 
 int lexer_read_source(const char *path, char **source, size_t *length);
-int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens);
+int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, TokenList *collector);
 
 /* ================================================================= */
 /* 4. DFA IMPLEMENTATION                                             */
 /* ================================================================= */
 
 enum {
-    /* TD-02: explicit prefix states for reserved words and built-in names. */
     WORD_L = 1, WORD_LE = 2, WORD_LET = 3, WORD_LETR = 4, WORD_LETRA = 5,
     WORD_S = 6, WORD_SA = 7, WORD_SAL = 8, WORD_SALI = 9, WORD_SALIT = 10, WORD_SALITA = 11,
     WORD_B = 12, WORD_BU = 13, WORD_BUO = 14,
@@ -258,86 +254,85 @@ enum {
 };
 
 static const AcceptingState accepting_states[] = {
-    /* TD-02/TD-03/TD-04/TD-05: map final states to emitted token kinds. */
-    {WORD_LETRA, TOKEN_KIND_KW_LETRA, "KEYWORD", 0},
-    {WORD_SALITA, TOKEN_KIND_KW_SALITA, "KEYWORD", 0},
-    {WORD_BASA, TOKEN_KIND_KW_BASA, "KEYWORD", 0},
-    {WORD_BUO, TOKEN_KIND_KW_BUO, "KEYWORD", 0},
-    {WORD_NUMERO, TOKEN_KIND_KW_NUMERO, "KEYWORD", 0},
-    {WORD_KUNDISYON, TOKEN_KIND_KW_KUNDISYON, "KEYWORD", 0},
-    {WORD_KUNG, TOKEN_KIND_KW_KUNG, "KEYWORD", 0},
-    {WORD_HABANG, TOKEN_KIND_KW_HABANG, "KEYWORD", 0},
-    {WORD_HAKBANG, TOKEN_KIND_KW_HAKBANG, "KEYWORD", 0},
-    {WORD_HANGGANG, TOKEN_KIND_KW_HANGGANG, "KEYWORD", 0},
-    {WORD_IBA, TOKEN_KIND_KW_IBA, "KEYWORD", 0},
-    {WORD_KASO, TOKEN_KIND_KW_KASO, "KEYWORD", 0},
-    {WORD_KUNDI, TOKEN_KIND_KW_KUNDI, "KEYWORD", 0},
-    {WORD_ULIT, TOKEN_KIND_KW_ULIT, "KEYWORD", 0},
-    {WORD_PARA, TOKEN_KIND_KW_PARA, "KEYWORD", 0},
-    {WORD_PILI, TOKEN_KIND_KW_PILI, "KEYWORD", 0},
-    {WORD_HINTO, TOKEN_KIND_KW_HINTO, "KEYWORD", 0},
-    {WORD_TULOY, TOKEN_KIND_KW_TULOY, "KEYWORD", 0},
-    {WORD_WALA, TOKEN_KIND_KW_WALA, "KEYWORD", 0},
-    {WORD_TAMA, TOKEN_KIND_RES_TAMA, "RESERVED_WORD", 0},
-    {WORD_MALI, TOKEN_KIND_RES_MALI, "RESERVED_WORD", 0},
-    {WORD_KATUMBAS, TOKEN_KIND_RES_KATUMBAS, "RESERVED_WORD", 0},
-    {WORD_ULAM, TOKEN_KIND_RES_ULAM, "BUILT_IN_OBJECT", 0},
-    {WORD_ilagay, TOKEN_KIND_RES_ILAGAY, "BUILT_IN_METHOD", 0},
-    {WORD_meron, TOKEN_KIND_RES_MERON, "BUILT_IN_METHOD", 0},
-    {WORD_kumuha, TOKEN_KIND_RES_KUMUHA, "BUILT_IN_METHOD", 0},
-    {WORD_RESIBO, TOKEN_KIND_RES_RESIBO, "BUILT_IN_OBJECT", 0},
-    {WORD_dagdag, TOKEN_KIND_RES_DAGDAG, "BUILT_IN_METHOD", 0},
-    {WORD_bawas, TOKEN_KIND_RES_BAWAS, "BUILT_IN_METHOD", 0},
-    {WORD_kalkula, TOKEN_KIND_RES_KALKULA, "BUILT_IN_METHOD", 0},
-    {WORD_diskwento, TOKEN_KIND_RES_DISKWENTO, "BUILT_IN_METHOD", 0},
-    {WORD_bayaran, TOKEN_KIND_RES_BAYARAN, "BUILT_IN_METHOD", 0},
-    {WORD_ilimbag, TOKEN_KIND_RES_ILIMBAG, "BUILT_IN_METHOD", 0},
-    {WORD_linisin, TOKEN_KIND_RES_LINISIN, "BUILT_IN_METHOD", 0},
-    {WORD_hatian, TOKEN_KIND_RES_HATIAN, "BUILT_IN_METHOD", 0},
-    {WORD_ORDER, TOKEN_KIND_RES_ORDER, "TRANSACTION_VERB", 0},
-    {WORD_LUTO, TOKEN_KIND_RES_LUTO, "TRANSACTION_VERB", 0},
-    {WORD_HAIN, TOKEN_KIND_RES_HAIN, "TRANSACTION_VERB", 0},
-    {WORD_BAYAD, TOKEN_KIND_RES_BAYAD, "TRANSACTION_VERB", 0},
-    {WORD_po, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_na, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_lang, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_at, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_nang, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_ng, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_ang, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_ay, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_nito, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_opo, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {WORD_ngani, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD", 1},
-    {SYMBOL_DOT, TOKEN_KIND_TERMINATOR, "PUNCTUATION", 0},
-    {SYMBOL_COMMA, TOKEN_KIND_SEPARATOR, "PUNCTUATION", 0},
-    {SYMBOL_COLON, TOKEN_KIND_ACCESSOR, "OPERATOR", 0},
-    {SYMBOL_LEFT_PAREN, TOKEN_KIND_LPAREN, "DELIMITER", 0},
-    {SYMBOL_RIGHT_PAREN, TOKEN_KIND_RPAREN, "DELIMITER", 0},
-    {SYMBOL_LEFT_BRACE, TOKEN_KIND_LBRACE, "DELIMITER", 0},
-    {SYMBOL_RIGHT_BRACE, TOKEN_KIND_RBRACE, "DELIMITER", 0},
-    {SYMBOL_PLUS, TOKEN_KIND_OP_ADD, "ARITHMETIC_OPERATOR", 0},
-    {SYMBOL_MINUS, TOKEN_KIND_OP_SUB, "ARITHMETIC_OPERATOR", 0},
-    {SYMBOL_STAR, TOKEN_KIND_OP_MUL, "ARITHMETIC_OPERATOR", 0},
-    {SYMBOL_SLASH, TOKEN_KIND_OP_DIV, "ARITHMETIC_OPERATOR", 0},
-    {SYMBOL_PERCENT, TOKEN_KIND_OP_MOD, "ARITHMETIC_OPERATOR", 0},
-    {SYMBOL_CARET, TOKEN_KIND_OP_POW, "ARITHMETIC_OPERATOR", 0},
-    {SYMBOL_BACKSLASH, TOKEN_KIND_OP_INTDIV, "ARITHMETIC_OPERATOR", 0},
-    {SYMBOL_EQUAL, TOKEN_KIND_ASSIGNMENT, "OPERATOR", 0},
-    {SYMBOL_EQUAL_EQUAL, TOKEN_KIND_REL_EQ, "RELATIONAL_OPERATOR", 0},
-    {SYMBOL_BANG_EQUAL, TOKEN_KIND_REL_NEQ, "RELATIONAL_OPERATOR", 0},
-    {SYMBOL_GREATER, TOKEN_KIND_REL_GT, "RELATIONAL_OPERATOR", 0},
-    {SYMBOL_GREATER_EQUAL, TOKEN_KIND_REL_GTE, "RELATIONAL_OPERATOR", 0},
-    {SYMBOL_LESS, TOKEN_KIND_REL_LT, "RELATIONAL_OPERATOR", 0},
-    {SYMBOL_LESS_EQUAL, TOKEN_KIND_REL_LTE, "RELATIONAL_OPERATOR", 0},
-    {SYMBOL_BANG, TOKEN_KIND_LOGIC_NOT, "LOGICAL_OPERATOR", 0},
-    {SYMBOL_AMPERSAND_AMPERSAND, TOKEN_KIND_LOGIC_AND, "LOGICAL_OPERATOR", 0},
-    {SYMBOL_PIPE_PIPE, TOKEN_KIND_LOGIC_OR, "LOGICAL_OPERATOR", 0},
-    {STATE_IDENTIFIER, TOKEN_KIND_IDENTIFIER, "IDENTIFIER", 0},
-    {STATE_INTEGER, TOKEN_KIND_BUO_LITERAL, "INTEGER_LITERAL", 0},
-    {STATE_DECIMAL, TOKEN_KIND_NUMERO_LITERAL, "DECIMAL_LITERAL", 0},
-    {STATE_STRING_END, TOKEN_KIND_SALITA_LITERAL, "STRING_LITERAL", 0},
-    {STATE_CHAR_END, TOKEN_KIND_LETRA_LITERAL, "CHARACTER_LITERAL", 0}
+    {WORD_LETRA, TOKEN_KIND_KW_LETRA, "KEYWORD"},
+    {WORD_SALITA, TOKEN_KIND_KW_SALITA, "KEYWORD"},
+    {WORD_BASA, TOKEN_KIND_KW_BASA, "KEYWORD"},
+    {WORD_BUO, TOKEN_KIND_KW_BUO, "KEYWORD"},
+    {WORD_NUMERO, TOKEN_KIND_KW_NUMERO, "KEYWORD"},
+    {WORD_KUNDISYON, TOKEN_KIND_KW_KUNDISYON, "KEYWORD"},
+    {WORD_KUNG, TOKEN_KIND_KW_KUNG, "KEYWORD"},
+    {WORD_HABANG, TOKEN_KIND_KW_HABANG, "KEYWORD"},
+    {WORD_HAKBANG, TOKEN_KIND_KW_HAKBANG, "KEYWORD"},
+    {WORD_HANGGANG, TOKEN_KIND_KW_HANGGANG, "KEYWORD"},
+    {WORD_IBA, TOKEN_KIND_KW_IBA, "KEYWORD"},
+    {WORD_KASO, TOKEN_KIND_KW_KASO, "KEYWORD"},
+    {WORD_KUNDI, TOKEN_KIND_KW_KUNDI, "KEYWORD"},
+    {WORD_ULIT, TOKEN_KIND_KW_ULIT, "KEYWORD"},
+    {WORD_PARA, TOKEN_KIND_KW_PARA, "KEYWORD"},
+    {WORD_PILI, TOKEN_KIND_KW_PILI, "KEYWORD"},
+    {WORD_HINTO, TOKEN_KIND_KW_HINTO, "KEYWORD"},
+    {WORD_TULOY, TOKEN_KIND_KW_TULOY, "KEYWORD"},
+    {WORD_WALA, TOKEN_KIND_KW_WALA, "KEYWORD"},
+    {WORD_TAMA, TOKEN_KIND_RES_TAMA, "RESERVED_WORD"},
+    {WORD_MALI, TOKEN_KIND_RES_MALI, "RESERVED_WORD"},
+    {WORD_KATUMBAS, TOKEN_KIND_RES_KATUMBAS, "RESERVED_WORD"},
+    {WORD_ULAM, TOKEN_KIND_RES_ULAM, "BUILT_IN_OBJECT"},
+    {WORD_ilagay, TOKEN_KIND_RES_ILAGAY, "BUILT_IN_METHOD"},
+    {WORD_meron, TOKEN_KIND_RES_MERON, "BUILT_IN_METHOD"},
+    {WORD_kumuha, TOKEN_KIND_RES_KUMUHA, "BUILT_IN_METHOD"},
+    {WORD_RESIBO, TOKEN_KIND_RES_RESIBO, "BUILT_IN_OBJECT"},
+    {WORD_dagdag, TOKEN_KIND_RES_DAGDAG, "BUILT_IN_METHOD"},
+    {WORD_bawas, TOKEN_KIND_RES_BAWAS, "BUILT_IN_METHOD"},
+    {WORD_kalkula, TOKEN_KIND_RES_KALKULA, "BUILT_IN_METHOD"},
+    {WORD_diskwento, TOKEN_KIND_RES_DISKWENTO, "BUILT_IN_METHOD"},
+    {WORD_bayaran, TOKEN_KIND_RES_BAYARAN, "BUILT_IN_METHOD"},
+    {WORD_ilimbag, TOKEN_KIND_RES_ILIMBAG, "BUILT_IN_METHOD"},
+    {WORD_linisin, TOKEN_KIND_RES_LINISIN, "BUILT_IN_METHOD"},
+    {WORD_hatian, TOKEN_KIND_RES_HATIAN, "BUILT_IN_METHOD"},
+    {WORD_ORDER, TOKEN_KIND_RES_ORDER, "TRANSACTION_VERB"},
+    {WORD_LUTO, TOKEN_KIND_RES_LUTO, "TRANSACTION_VERB"},
+    {WORD_HAIN, TOKEN_KIND_RES_HAIN, "TRANSACTION_VERB"},
+    {WORD_BAYAD, TOKEN_KIND_RES_BAYAD, "TRANSACTION_VERB"},
+    {WORD_po, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_na, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_lang, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_at, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_nang, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_ng, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_ang, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_ay, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_nito, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_opo, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {WORD_ngani, TOKEN_KIND_NOISE_WORD, "IGNORED_NOISE_WORD"},
+    {SYMBOL_DOT, TOKEN_KIND_TERMINATOR, "PUNCTUATION"},
+    {SYMBOL_COMMA, TOKEN_KIND_SEPARATOR, "PUNCTUATION"},
+    {SYMBOL_COLON, TOKEN_KIND_ACCESSOR, "OPERATOR"},
+    {SYMBOL_LEFT_PAREN, TOKEN_KIND_LPAREN, "DELIMITER"},
+    {SYMBOL_RIGHT_PAREN, TOKEN_KIND_RPAREN, "DELIMITER"},
+    {SYMBOL_LEFT_BRACE, TOKEN_KIND_LBRACE, "DELIMITER"},
+    {SYMBOL_RIGHT_BRACE, TOKEN_KIND_RBRACE, "DELIMITER"},
+    {SYMBOL_PLUS, TOKEN_KIND_OP_ADD, "ARITHMETIC_OPERATOR"},
+    {SYMBOL_MINUS, TOKEN_KIND_OP_SUB, "ARITHMETIC_OPERATOR"},
+    {SYMBOL_STAR, TOKEN_KIND_OP_MUL, "ARITHMETIC_OPERATOR"},
+    {SYMBOL_SLASH, TOKEN_KIND_OP_DIV, "ARITHMETIC_OPERATOR"},
+    {SYMBOL_PERCENT, TOKEN_KIND_OP_MOD, "ARITHMETIC_OPERATOR"},
+    {SYMBOL_CARET, TOKEN_KIND_OP_POW, "ARITHMETIC_OPERATOR"},
+    {SYMBOL_BACKSLASH, TOKEN_KIND_OP_INTDIV, "ARITHMETIC_OPERATOR"},
+    {SYMBOL_EQUAL, TOKEN_KIND_ASSIGNMENT, "OPERATOR"},
+    {SYMBOL_EQUAL_EQUAL, TOKEN_KIND_REL_EQ, "RELATIONAL_OPERATOR"},
+    {SYMBOL_BANG_EQUAL, TOKEN_KIND_REL_NEQ, "RELATIONAL_OPERATOR"},
+    {SYMBOL_GREATER, TOKEN_KIND_REL_GT, "RELATIONAL_OPERATOR"},
+    {SYMBOL_GREATER_EQUAL, TOKEN_KIND_REL_GTE, "RELATIONAL_OPERATOR"},
+    {SYMBOL_LESS, TOKEN_KIND_REL_LT, "RELATIONAL_OPERATOR"},
+    {SYMBOL_LESS_EQUAL, TOKEN_KIND_REL_LTE, "RELATIONAL_OPERATOR"},
+    {SYMBOL_BANG, TOKEN_KIND_LOGIC_NOT, "LOGICAL_OPERATOR"},
+    {SYMBOL_AMPERSAND_AMPERSAND, TOKEN_KIND_LOGIC_AND, "LOGICAL_OPERATOR"},
+    {SYMBOL_PIPE_PIPE, TOKEN_KIND_LOGIC_OR, "LOGICAL_OPERATOR"},
+    {STATE_IDENTIFIER, TOKEN_KIND_IDENTIFIER, "IDENTIFIER"},
+    {STATE_INTEGER, TOKEN_KIND_BUO_LITERAL, "INTEGER_LITERAL"},
+    {STATE_DECIMAL, TOKEN_KIND_NUMERO_LITERAL, "DECIMAL_LITERAL"},
+    {STATE_STRING_END, TOKEN_KIND_SALITA_LITERAL, "STRING_LITERAL"},
+    {STATE_CHAR_END, TOKEN_KIND_LETRA_LITERAL, "CHARACTER_LITERAL"}
 };
 
 int dfa_is_filipino_letter(const unsigned char *source, size_t position, size_t length) {
@@ -1308,7 +1303,6 @@ int dfa_step(int state, int character) {
 
     switch (state) {
     case STATE_START:
-        /* TD-01: route the first character to its token-family state. */
         switch (character) {
         case 'L': return WORD_L;
         case 'S': return WORD_S;
@@ -1375,14 +1369,18 @@ int dfa_step(int state, int character) {
     case STATE_DECIMAL:
         return dfa_char_class(character) == CLASS_DIGIT ? STATE_DECIMAL : -1;
     case STATE_STRING:
+        if (character == '\n' || character == '\r') return -1;
         return character == '"' ? STATE_STRING_END : STATE_STRING;
     case STATE_CHAR:
-        return character == '\'' ? STATE_CHAR_END : STATE_CHAR;
+        if (character == '\'' || character == '\n' || character == '\r') return STATE_ERROR;
+        return STATE_CHAR_READ;
+    case STATE_CHAR_READ:
+        return character == '\'' ? STATE_CHAR_END : STATE_ERROR;
     case STATE_STRING_END:
     case STATE_CHAR_END:
         return -1;
     case STATE_COMMENT:
-        return STATE_COMMENT;
+        return (character == '\n' || character == '\r') ? -1 : STATE_COMMENT;
     default:
         return -1;
     }
@@ -1467,17 +1465,23 @@ const char *dfa_token_kind_name(TokenKind kind) {
 }
 
 void dfa_write_symbol_span(FILE *out, const char *type, const char *lexeme, size_t length) {
-    if (out == NULL) return;
-    const char *cursor;
     size_t displayed_width = 0;
     size_t i;
+    if (out == NULL) return;
     fprintf(out, "%-24s | ", type);
-    for (i = 0, cursor = lexeme; i < length; ++i, ++cursor) {
-        if (*cursor == '|') {
+    for (i = 0; i < length; ) {
+        if (dfa_is_filipino_letter((const unsigned char *)lexeme, i, length)) {
+            fputc((unsigned char)lexeme[i], out);
+            fputc((unsigned char)lexeme[i + 1], out);
+            i += 2;
+            ++displayed_width;
+        } else if (lexeme[i] == '|') {
             fputs("\\|", out);
+            ++i;
             displayed_width += 2;
         } else {
-            fputc(*cursor, out);
+            fputc((unsigned char)lexeme[i], out);
+            ++i;
             ++displayed_width;
         }
     }
@@ -1495,12 +1499,12 @@ static void token_list_init(TokenList *list) {
     list->capacity = 0;
 }
 
-static void token_list_append(TokenList *list, TokenKind kind, const char *lexeme, size_t line, size_t column) {
-    if (list == NULL) return;
+static int token_list_append(TokenList *list, TokenKind kind, const char *lexeme, size_t line, size_t column) {
+    if (list == NULL) return 0;
     if (list->count >= list->capacity) {
         size_t new_cap = (list->capacity == 0) ? 64 : list->capacity * 2;
         Token *new_items = (Token *)realloc(list->items, new_cap * sizeof(Token));
-        if (new_items == NULL) return;
+        if (new_items == NULL) return 0;
         list->items = new_items;
         list->capacity = new_cap;
     }
@@ -1514,6 +1518,7 @@ static void token_list_append(TokenList *list, TokenKind kind, const char *lexem
         list->items[list->count].lexeme[0] = '\0';
     }
     list->count++;
+    return 1;
 }
 
 static void token_list_free(TokenList *list) {
@@ -1525,9 +1530,17 @@ static void token_list_free(TokenList *list) {
     }
 }
 
-static void emit_token_record(TokenKind kind, const char *lexeme, size_t line, size_t column) {
-    if (g_token_collector != NULL) {
-        token_list_append(g_token_collector, kind, lexeme, line, column);
+static int emit_token_record(TokenList *collector, TokenKind kind, const char *lexeme, size_t line, size_t column) {
+    if (collector == NULL) return 1;
+    return token_list_append(collector, kind, lexeme, line, column);
+}
+
+static void record_token(TokenList *collector, int *errors, TokenKind kind, const char *lexeme, size_t line, size_t column) {
+    if (!emit_token_record(collector, kind, lexeme, line, column)) {
+        fprintf(stderr, "Out of memory recording token at line %zu, column %zu.\n", line, column);
+        if (errors != NULL) {
+            ++(*errors);
+        }
     }
 }
 
@@ -1551,16 +1564,22 @@ void dfa_write_acceptance(FILE *out, const char *lexeme, TokenKind kind, const c
     dfa_write_acceptance_span(out, lexeme, strlen(lexeme), kind, classification, state);
 }
 
-void dfa_report_error(FILE *out, size_t line, size_t column, const char *message) {
+void dfa_report_error(FILE *out, TokenList *collector, size_t line, size_t column, const char *lexeme, size_t lexeme_length, const char *message) {
     char full[512];
+    char clean_lexeme[256];
+    size_t copy_len = lexeme_length < sizeof(clean_lexeme) - 1 ? lexeme_length : sizeof(clean_lexeme) - 1;
+    memcpy(clean_lexeme, lexeme, copy_len);
+    clean_lexeme[copy_len] = '\0';
+
     snprintf(full, sizeof full, "Lexical error (line %zu, column %zu): %s", line, column, message);
     fprintf(stderr, "%s\n", full);                    /* terminal */
-    emit_token_record(TOKEN_KIND_INVALID, full, line, column);
+    if (!emit_token_record(collector, TOKEN_KIND_INVALID, clean_lexeme, line, column)) {
+        fprintf(stderr, "Out of memory recording lexical error at line %zu, column %zu.\n", line, column);
+    }
     if (out != NULL) {
-        dfa_write_symbol(out, TOKEN_KIND_INVALID, full); /* Symbol Table */
+        dfa_write_symbol_span(out, dfa_token_kind_name(TOKEN_KIND_INVALID), lexeme, lexeme_length); /* Symbol Table */
     }
 }
-
 
 /* ================================================================= */
 /* 5. LEXER IMPLEMENTATION                                           */
@@ -1614,8 +1633,10 @@ static int append_char(char **buffer, size_t *length, size_t *capacity, int c) {
 static int valid_source_extension(const char *path) {
     size_t length = strlen(path);
     return length >= 5 && path[length - 5] == '.' &&
-           path[length - 4] == 'r' && path[length - 3] == 'i' &&
-           path[length - 2] == 'c' && path[length - 1] == 'e';
+           tolower((unsigned char)path[length - 4]) == 'r' &&
+           tolower((unsigned char)path[length - 3]) == 'i' &&
+           tolower((unsigned char)path[length - 2]) == 'c' &&
+           tolower((unsigned char)path[length - 1]) == 'e';
 }
 
 static char read_error_message[256] = "";
@@ -1635,7 +1656,7 @@ int lexer_read_source(const char *path, char **source, size_t *length) {
     int c;
 
     if (!valid_source_extension(path)) {
-        READ_FAIL("Input must use the .rice file extension.");
+        READ_FAIL("%s", EXTENSION_ERROR_MESSAGE);
         return 0;
     }
     if (stat(path, &metadata) != 0 || !S_ISREG(metadata.st_mode)) {
@@ -1691,12 +1712,13 @@ int lexer_read_source(const char *path, char **source, size_t *length) {
     }
     if (fclose(file) != 0) {
         READ_FAIL("Error closing input file '%s'.", path);
+        free(*source); *source = NULL; *length = 0;
         return 0;
     }
     return 1;
 }
 
-int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
+int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens, TokenList *collector) {
     size_t pos = 0;
     size_t line = 1;
     size_t column = 1;
@@ -1708,7 +1730,6 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
         int c = (unsigned char)source[pos];
 
         if (dfa_char_class(c) == CLASS_WHITESPACE) {
-            /* TD-04: whitespace returns to the start state without a token. */
             int next = dfa_step(STATE_START, c);
             write_trace(log, "SCAN", line, column, c, dfa_char_class_label(c));
             write_transition(log, line, column, STATE_START, c, next);
@@ -1719,14 +1740,13 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
         }
 
         if (c == '@') {
-            /* TD-04: consume a comment through the end of its source line. */
             size_t comment_start = pos;
             size_t comment_length;
             int state = STATE_START;
-            while (pos < length && source[pos] != '\n') {
+            while (pos < length && source[pos] != '\n' && source[pos] != '\r') {
                 if (dfa_is_filipino_letter((const unsigned char *)source, pos, length)) {
                     char letter_buf[3] = {source[pos], source[pos + 1], '\0'};
-                    int next = dfa_step(state, CLASS_ANY);
+                    int next = dfa_step(state, ' ');
                     write_trace_str(log, "SCAN", line, column, letter_buf, "COMMENT");
                     write_transition_str(log, line, column, state, letter_buf, next);
                     state = next; pos += 2; column += 1;
@@ -1739,9 +1759,6 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 }
             }
             comment_length = pos - comment_start;
-            if (comment_length > 0 && source[comment_start + comment_length - 1] == '\r') {
-                --comment_length;
-            }
             dfa_write_symbol_span(tokens, "LINE_COMMENT", source + comment_start, comment_length);
             dfa_write_acceptance_span(log, source + comment_start, comment_length, TOKEN_KIND_LINE_COMMENT, "COMMENT", state);
             {
@@ -1749,7 +1766,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 size_t c_len = comment_length < 255 ? comment_length : 255;
                 memcpy(comm_buf, source + comment_start, c_len);
                 comm_buf[c_len] = '\0';
-                emit_token_record(TOKEN_KIND_LINE_COMMENT, comm_buf, token_line, token_column);
+                record_token(collector, &errors, TOKEN_KIND_LINE_COMMENT, comm_buf, token_line, token_column);
             }
             continue;
         }
@@ -1767,14 +1784,13 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 char msg[256];
                 snprintf(msg, sizeof msg, "Identifier must not begin with an underscore: '%.*s'",
                          (int)(pos - bad_start), source + bad_start);
-                dfa_report_error(tokens, token_line, token_column, msg);
+                dfa_report_error(tokens, collector, token_line, token_column, source + bad_start, pos - bad_start, msg);
             }
             ++errors;
             continue;
         }
 
         if (dfa_is_identifier_start(source, pos, length)) {
-            /* TD-02: follow keyword prefixes, then fall back to identifiers. */
             size_t start = pos;
             int state = STATE_START;
             while (pos < length && dfa_is_identifier_part(source, pos, length)) {
@@ -1787,7 +1803,6 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 } else {
                     int current = (unsigned char)source[pos];
                     int next = dfa_step(state, current);
-                    if (next < 0) next = STATE_IDENTIFIER;
                     write_trace(log, "SCAN", line, column, current, dfa_char_class_label(current));
                     write_transition(log, line, column, state, current, next);
                     state = next; ++pos; ++column;
@@ -1806,20 +1821,21 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 size_t token_length = pos - start;
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, token_line, token_column, "Out of memory allocating identifier token.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating identifier token.");
                     ++errors;
                     continue;
                 }
                 memcpy(lexeme, source + start, token_length);
                 lexeme[token_length] = '\0';
                 if (accepted == NULL) {
+                    state = STATE_IDENTIFIER;
                     dfa_write_symbol(tokens, TOKEN_KIND_IDENTIFIER, lexeme);
                     dfa_write_acceptance(log, lexeme, TOKEN_KIND_IDENTIFIER, "IDENTIFIER", state);
-                    emit_token_record(TOKEN_KIND_IDENTIFIER, lexeme, token_line, token_column);
+                    record_token(collector, &errors, TOKEN_KIND_IDENTIFIER, lexeme, token_line, token_column);
                 } else {
                     dfa_write_symbol(tokens, accepted->kind, lexeme);
                     dfa_write_acceptance(log, lexeme, accepted->kind, accepted->classification, state);
-                    emit_token_record(accepted->kind, lexeme, token_line, token_column);
+                    record_token(collector, &errors, accepted->kind, lexeme, token_line, token_column);
                 }
                 free(lexeme);
             }
@@ -1827,13 +1843,11 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
         }
 
         if (dfa_char_class(c) == CLASS_DIGIT) {
-            /* TD-03: scan integer/decimal forms and reject digit-led names. */
             size_t start = pos;
             int state = STATE_START;
             while (pos < length && dfa_char_class(source[pos]) == CLASS_DIGIT) {
                 int current = (unsigned char)source[pos];
                 int next = dfa_step(state, current);
-                if (next < 0) next = STATE_INTEGER;
                 write_trace(log, "SCAN", line, column, current, dfa_char_class_label(current));
                 write_transition(log, line, column, state, current, next);
                 state = next; ++pos; ++column;
@@ -1862,7 +1876,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 write_trace(log, "SCAN", token_line, token_column, source[start], "INVALID_IDENTIFIER");
                 snprintf(msg, sizeof msg, "Identifier must not begin with a digit: '%.*s'",
                          (int)(pos - start), source + start);
-                dfa_report_error(tokens, token_line, token_column, msg);
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, msg);
                 if (log != NULL) {
                     fprintf(log, "REJECT | [%.*s] | State: q%d | No accepting token\n",
                             (int)(pos - start), source + start, STATE_ERROR);
@@ -1873,14 +1887,9 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
             {
                 size_t token_length = pos - start;
                 const AcceptingState *accepted = dfa_find_accept(state);
-                if (accepted == NULL) {
-                    dfa_report_error(tokens, token_line, token_column, "Invalid numeric literal.");
-                    ++errors;
-                    continue;
-                }
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, token_line, token_column, "Out of memory allocating numeric literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating numeric literal.");
                     ++errors;
                     continue;
                 }
@@ -1888,45 +1897,48 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 lexeme[token_length] = '\0';
                 dfa_write_symbol(tokens, accepted->kind, lexeme);
                 dfa_write_acceptance(log, lexeme, accepted->kind, accepted->classification, state);
-                emit_token_record(accepted->kind, lexeme, token_line, token_column);
+                record_token(collector, &errors, accepted->kind, lexeme, token_line, token_column);
                 free(lexeme);
             }
             continue;
         }
 
         if (c == '\'') {
-            /* TD-04: accept exactly one character between single quotes. */
             size_t start = pos;
             int state = STATE_START;
-            int next = STATE_CHAR;
+            int next = dfa_step(state, c);
             write_trace(log, "SCAN", line, column, c, "CHAR_DELIMITER");
             write_transition(log, line, column, state, c, next);
             state = next; ++pos; ++column;
 
             if (pos >= length || source[pos] == '\n' || source[pos] == '\r') {
-                dfa_report_error(tokens, token_line, token_column, "Unterminated character literal.");
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Unterminated character literal.");
                 ++errors;
                 continue;
             }
 
             if (source[pos] == '\'') {
+                next = dfa_step(state, '\'');
                 write_trace(log, "SCAN", line, column, '\'', "CHAR_DELIMITER");
-                write_transition(log, line, column, state, '\'', STATE_ERROR);
-                dfa_report_error(tokens, token_line, token_column, "Empty character literal is not allowed.");
-                ++errors; ++pos; ++column;
+                write_transition(log, line, column, state, '\'', next);
+                ++pos; ++column;
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Empty character literal is not allowed.");
+                ++errors;
                 continue;
             }
 
             if (dfa_is_filipino_letter((const unsigned char *)source, pos, length)) {
                 char letter_buf[3] = {source[pos], source[pos + 1], '\0'};
+                next = dfa_step(state, 'a');
                 write_trace_str(log, "SCAN", line, column, letter_buf, "CHAR_CONTENT");
-                write_transition_str(log, line, column, state, letter_buf, state);
-                pos += 2; column += 1;
+                write_transition_str(log, line, column, state, letter_buf, next);
+                state = next; pos += 2; column += 1;
             } else {
                 int ch = (unsigned char)source[pos];
+                next = dfa_step(state, ch);
                 write_trace(log, "SCAN", line, column, ch, "CHAR_CONTENT");
-                write_transition(log, line, column, state, ch, state);
-                pos += 1; column += 1;
+                write_transition(log, line, column, state, ch, next);
+                state = next; pos += 1; column += 1;
             }
 
             if (pos < length && source[pos] == '\'') {
@@ -1939,7 +1951,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 size_t token_length = pos - start;
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, token_line, token_column, "Out of memory allocating character literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating character literal.");
                     ++errors;
                     continue;
                 }
@@ -1947,17 +1959,22 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 lexeme[token_length] = '\0';
                 dfa_write_symbol(tokens, accepted->kind, lexeme);
                 dfa_write_acceptance(log, lexeme, accepted->kind, accepted->classification, end_state);
-                emit_token_record(accepted->kind, lexeme, token_line, token_column);
+                record_token(collector, &errors, accepted->kind, lexeme, token_line, token_column);
                 free(lexeme);
             } else {
-                while (pos < length && source[pos] != '\'' && source[pos] != '\n') {
-                    ++pos; ++column;
+                while (pos < length && source[pos] != '\'' && source[pos] != '\n' && source[pos] != '\r') {
+                    if (dfa_is_filipino_letter((const unsigned char *)source, pos, length)) {
+                        pos += 2;
+                    } else {
+                        pos += 1;
+                    }
+                    ++column;
                 }
                 if (pos < length && source[pos] == '\'') {
                     ++pos; ++column;
-                    dfa_report_error(tokens, token_line, token_column, "Character literal may only contain a single character.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Character literal may only contain a single character.");
                 } else {
-                    dfa_report_error(tokens, token_line, token_column, "Unterminated character literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Unterminated character literal.");
                 }
                 ++errors;
             }
@@ -1965,14 +1982,13 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
         }
 
         if (c == '"') {
-            /* TD-04: scan a same-line string through its closing quote. */
             size_t start = pos;
             int state = dfa_step(STATE_START, c);
             int terminated = 0;
             write_trace(log, "SCAN", line, column, c, "STRING_DELIMITER");
             write_transition(log, line, column, STATE_START, c, state);
             ++pos; ++column;
-            while (pos < length && source[pos] != '\n') {
+            while (pos < length && source[pos] != '\n' && source[pos] != '\r') {
                 if (dfa_is_filipino_letter((const unsigned char *)source, pos, length)) {
                     char letter_buf[3] = {source[pos], source[pos + 1], '\0'};
                     write_trace_str(log, "SCAN", line, column, letter_buf, "STRING_CHARACTER");
@@ -1988,7 +2004,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 }
             }
             if (!terminated) {
-                dfa_report_error(tokens, token_line, token_column, "Unterminated string literal.");
+                dfa_report_error(tokens, collector, token_line, token_column, source + start, pos - start, "Unterminated string literal.");
                 ++errors;
                 continue;
             }
@@ -1996,7 +2012,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 size_t token_length = pos - start;
                 char *lexeme = malloc(token_length + 1);
                 if (lexeme == NULL) {
-                    dfa_report_error(tokens, token_line, token_column, "Out of memory allocating string literal.");
+                    dfa_report_error(tokens, collector, token_line, token_column, source + start, token_length, "Out of memory allocating string literal.");
                     ++errors;
                     continue;
                 }
@@ -2004,14 +2020,13 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 lexeme[token_length] = '\0';
                 dfa_write_symbol(tokens, TOKEN_KIND_SALITA_LITERAL, lexeme);
                 dfa_write_acceptance(log, lexeme, TOKEN_KIND_SALITA_LITERAL, "STRING_LITERAL", state);
-                emit_token_record(TOKEN_KIND_SALITA_LITERAL, lexeme, token_line, token_column);
+                record_token(collector, &errors, TOKEN_KIND_SALITA_LITERAL, lexeme, token_line, token_column);
                 free(lexeme);
             }
             continue;
         }
 
         {
-            /* TD-05: recognize punctuation and one- or two-character operators. */
             int state = dfa_step(STATE_START, c);
             int next_state = state;
             size_t token_length = 1;
@@ -2019,7 +2034,6 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
             const AcceptingState *accepted;
 
             write_trace(log, "SCAN", line, column, c, dfa_char_class_label(c));
-            if (state < 0) state = STATE_ERROR;
             if (state == STATE_ERROR) {
                 char msg[96];
                 write_transition(log, line, column, STATE_START, c, state);
@@ -2028,7 +2042,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
                 } else {
                     snprintf(msg, sizeof msg, "Unrecognized character (ASCII %d).", c);
                 }
-                dfa_report_error(tokens, token_line, token_column, msg);
+                dfa_report_error(tokens, collector, token_line, token_column, lexeme, 1, msg);
                 ++errors; ++pos; ++column;
                 continue;
             }
@@ -2047,7 +2061,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
             }
             accepted = dfa_find_accept(next_state);
             if (accepted == NULL) {
-                dfa_report_error(tokens, token_line, token_column, "Invalid symbol transition.");
+                dfa_report_error(tokens, collector, token_line, token_column, lexeme, token_length, "Invalid symbol transition.");
                 if (log != NULL) {
                     fprintf(log, "REJECT | [%s] | State: q%d | No accepting token\n", lexeme, next_state);
                 }
@@ -2055,13 +2069,13 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
             } else {
                 dfa_write_symbol(tokens, accepted->kind, lexeme);
                 dfa_write_acceptance(log, lexeme, accepted->kind, accepted->classification, next_state);
-                emit_token_record(accepted->kind, lexeme, token_line, token_column);
+                record_token(collector, &errors, accepted->kind, lexeme, token_line, token_column);
             }
             pos += token_length;
             column += token_length;
         }
     }
-    emit_token_record(TOKEN_KIND_EOF, "EOF", line, column);
+    record_token(collector, &errors, TOKEN_KIND_EOF, "EOF", line, column);
     return errors;
 }
 
@@ -2070,6 +2084,7 @@ int lexer_scan(const char *source, size_t length, FILE *log, FILE *tokens) {
 /* 6. MAIN PROGRAM                                                   */
 /* ================================================================= */
 
+#ifndef PARSER_BUILD
 static int copy_stream(FILE *source, FILE *destination) {
     char buffer[4096];
     size_t bytes_read;
@@ -2085,7 +2100,6 @@ static int copy_stream(FILE *source, FILE *destination) {
     return !ferror(source);
 }
 
-#ifndef PARSER_BUILD
 int main(int argc, char **argv) {
     char *source = NULL;
     size_t source_length = 0;
@@ -2100,26 +2114,7 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
 
-    if (!valid_source_extension(argv[1])) {
-    fprintf(stderr, "%s\n", EXTENSION_ERROR_MESSAGE);
-    symbol_table = fopen(SYMBOL_TABLE_FILE, "w");
-    if (symbol_table != NULL) {
-        fputs(EXTENSION_ERROR_MESSAGE, symbol_table);
-        fputc('\n', symbol_table);
-        fclose(symbol_table);
-    }
-    return EXIT_FAILURE;
-    }
-
     if (!lexer_read_source(argv[1], &source, &source_length)) {
-        symbol_table = fopen(SYMBOL_TABLE_FILE, "w");
-        if (symbol_table != NULL) {
-            // Remove the table headers and dfa_write_symbol, 
-            // and write the raw error message directly like the extension check:
-            fputs(read_error_message, symbol_table);
-            fputc('\n', symbol_table);
-            fclose(symbol_table);
-        }
         return EXIT_FAILURE;
     }
 
@@ -2132,11 +2127,8 @@ int main(int argc, char **argv) {
         free(source);
         return EXIT_FAILURE;
     }
-
     token_list_init(&token_list);
-    g_token_collector = &token_list;
-    errors = lexer_scan(source, source_length, scan_log, token_table);
-    g_token_collector = NULL;
+    errors = lexer_scan(source, source_length, scan_log, token_table, &token_list);
     free(source);
     if (fflush(scan_log) != 0 || fflush(token_table) != 0) {
         fprintf(stderr, "Error buffering temporary lexer output.\n");
@@ -2153,7 +2145,6 @@ int main(int argc, char **argv) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
-
     fprintf(symbol_table, "%-24s | %s\n", "TOKEN TYPE", "LEXEME");
     fprintf(symbol_table, "------------------------ | ----------------------------------------\n");
     if (!copy_stream(token_table, symbol_table)) {
@@ -2184,7 +2175,6 @@ int main(int argc, char **argv) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
-
     if (fprintf(symbol_table, "\nPARSER_TOKEN_STREAM_BEGIN\n") < 0) {
         fprintf(stderr, "Error writing parser token stream to '%s'.\n", SYMBOL_TABLE_FILE);
         fclose(symbol_table);
@@ -2225,7 +2215,6 @@ int main(int argc, char **argv) {
         token_list_free(&token_list);
         return EXIT_FAILURE;
     }
-
     if (fclose(symbol_table) != 0) {
         fprintf(stderr, "Error writing '%s'.\n", SYMBOL_TABLE_FILE);
         token_list_free(&token_list);
