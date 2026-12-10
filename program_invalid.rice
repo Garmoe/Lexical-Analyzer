@@ -1,7 +1,8 @@
-NUMERO valid_value = 25.
+@ Unsupported character: the lexer should report an unrecognized character.
+~ # $ ;
 
-@ Tilde is not a recognized JAVArice symbol.
-~
+@ Missing closing quote: the lexer should report an unterminated string.
+SALITA _mensahe = "Hindi naisara ang string
 
 @ Single ampersand and pipe are invalid; the lexer accepts && and ||.
 KUNDISYON invalid_and = TAMA & MALI.
@@ -9,3 +10,6 @@ KUNDISYON invalid_or = TAMA | MALI.
 
 @ Valid input after the invalid tokens should still be recognized.
 NUMERO next_value = 50.
+
+@ Scanning continues after the lexical errors.
+SALITA kasunod = "tapos".
