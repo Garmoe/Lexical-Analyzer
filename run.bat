@@ -15,16 +15,23 @@ if not exist "%SOURCE%" (
     exit /b 2
 )
 
-if not exist "lexer.exe" (
-    echo lexer.exe not found. Build the lexer first.
+where gcc >nul 2>nul
+if errorlevel 1 (
+    echo gcc not found in PATH. Install GCC ^(see README.txt^); refusing to use possibly stale executables.
     popd
     exit /b 2
 )
 
-if not exist "parser.exe" (
-    echo parser.exe not found. Build the parser first.
+gcc -std=c11 -Wall -Wextra -pedantic lexer.c -o lexer.exe
+if errorlevel 1 (
     popd
-    exit /b 2
+    exit /b 1
+)
+
+gcc -std=c11 -Wall -Wextra -pedantic parser.c -o parser.exe
+if errorlevel 1 (
+    popd
+    exit /b 1
 )
 
 lexer.exe "%SOURCE%"
@@ -33,7 +40,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-parser.exe
+parser.exe ".\Symbol Table" --parse-tree
 set "RESULT=%ERRORLEVEL%"
 popd
 exit /b %RESULT%

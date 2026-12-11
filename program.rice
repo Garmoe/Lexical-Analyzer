@@ -15,7 +15,7 @@ KUNDISYON may_sapat_na_stock = TAMA.
 BASA(customer, "Pangalan ng customer: ").
 
 @ Take the customer's order and check the available stock.
-ORDER po na lang {
+ORDER po na lang ngani {
     RESIBO:dagdag("Adobo", dami_order).
     RESIBO:dagdag("Kañin", dami_order).
 

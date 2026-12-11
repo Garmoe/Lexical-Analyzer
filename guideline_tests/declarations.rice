@@ -1,5 +1,5 @@
 @ Guideline: variable declarations
-BUO bilang = 1, kabuuan = 0.
+NUMERO bilang = 1, kabuuan = 0.
 SALITA pangalan = "Maya".
 
 ORDER { }

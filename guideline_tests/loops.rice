@@ -1,5 +1,5 @@
 @ Guideline examples: while, do-while, and range-based for loops
-BUO bilang = 0.
+NUMERO bilang = 0.
 
 ORDER {
     HABANG (bilang < 2) {

@@ -1,13 +1,13 @@
 @ Intentional syntax error on line 3 for checking the parser's diagnostic.
-BUO bilang = 1.
+NUMERO bilang = 1.
 bilang = .
-bilang = 2.
+bilang = 2. nfoaefnoan
 
 ORDER { }
 LUTO { }
 HAIN { }
 BAYAD { }
 
-nfoaefnoan
+_nfoaefnoan
 eooagnio
 foeiao

@@ -1492,12 +1492,14 @@ void dfa_write_symbol_span(FILE *out, const char *type, const char *lexeme, size
     fputc('\n', out);
 }
 
+#ifndef PARSER_BUILD
 static void token_list_init(TokenList *list) {
     if (list == NULL) return;
     list->items = NULL;
     list->count = 0;
     list->capacity = 0;
 }
+#endif
 
 static int token_list_append(TokenList *list, TokenKind kind, const char *lexeme, size_t line, size_t column) {
     if (list == NULL) return 0;
@@ -1521,6 +1523,7 @@ static int token_list_append(TokenList *list, TokenKind kind, const char *lexeme
     return 1;
 }
 
+#ifndef PARSER_BUILD
 static void token_list_free(TokenList *list) {
     if (list != NULL && list->items != NULL) {
         free(list->items);
@@ -1529,6 +1532,7 @@ static void token_list_free(TokenList *list) {
         list->capacity = 0;
     }
 }
+#endif
 
 static int emit_token_record(TokenList *collector, TokenKind kind, const char *lexeme, size_t line, size_t column) {
     if (collector == NULL) return 1;
