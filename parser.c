@@ -185,12 +185,24 @@ static void trace_exit(Parser *p, const char *nonterminal) {
 /* ================================================================= */
 
 static void syntax_error(Parser *p, const char *msg) {
-    if (p->panic_mode) return; /* Suppress cascaded error noise during recovery */
+    if (p->stop_requested || p->panic_mode) {
+        return; /* Suppress diagnostics after the user requests quit. */
+    }
     p->error_count++;
     p->panic_mode = 1;
     const Token *tok = current(p);
     fprintf(stderr, "Syntax Error [Line %zu, Column %zu] near '%s': %s\n",
             tok->line, tok->column, tok->lexeme, msg);
+    if (p->current_tree_node != NULL && !p->tree_error) {
+        SemanticNode *error_node = semantic_terminal_create(
+            "SYNTAX_ERROR", msg, tok->line, tok->column);
+        if (error_node == NULL ||
+            !semantic_node_add_child(p->current_tree_node, error_node)) {
+            semantic_tree_free(error_node);
+            p->tree_error = 1;
+            fprintf(stderr, "Unable to preserve syntax error in parser structure.\n");
+        }
+    }
     if (p->prompt_on_error) {
         char response[64];
         fputs("Continue parsing? Press Enter to recover, or type q to quit: ", stderr);
@@ -1230,7 +1242,7 @@ int main(int argc, char **argv) {
     parse_program(&p);
 
     int had_error = (p.error_count > 0);
-    if (!had_error && !p.stop_requested) {
+    if (!p.stop_requested) {
         if (p.tree_error || p.syntax_tree == NULL || p.current_tree_node != NULL) {
             fprintf(stderr, "%s cannot run because the parser structure is incomplete.\n",
                     syntax_only ? "Parse tree output" : "Semantic analysis");
@@ -1245,7 +1257,7 @@ int main(int argc, char **argv) {
                                    parse_tree_print, p.syntax_tree)) {
                 tree_write_failed = 1;
             }
-            if (!syntax_only) {
+            if (!syntax_only && !had_error) {
                 if (!semantic_analyze(p.syntax_tree, &semantic_error_count)) {
                     semantic_failed = 1;
                 } else {

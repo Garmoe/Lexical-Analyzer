@@ -1,0 +1,62 @@
+@ Guideline: variable declarations
+NUMERO bilang = 1.
+NUMERO kabuuan = 0.
+SALITA pangalan = "Maya".
+SALITA pagpili = "A".
+
+ORDER {
+    @ Guideline: input into a variable with an optional prompt
+    BASA(pangalan, "Ilagay ang pangalan: "). 
+
+    @ Guideline: output strings, variables, and concatenation
+    RESIBO:ilimbag("Kamusta!").
+    RESIBO:ilimbag(pangalan).
+    RESIBO:ilimbag("Kamusta, " + pangalan).
+
+    @ Guideline: assignment using expressions
+    bilang = bilang + 1.
+
+    @ Guideline: if, if-else, and case selection
+    KUNG bilang < 0 {
+        RESIBO:ilimbag("Positibo").
+    }
+
+    KUNG bilang == 0 {
+        RESIBO:ilimbag("Zero").
+    } KUNDI {
+        RESIBO:ilimbag("Hindi zero").
+    }
+
+    PILI (pagpili) {
+        KASO "A": {
+            RESIBO:ilimbag("Pinili ang A").
+        }
+        KASO "B": {
+            RESIBO:ilimbag("Pinili ang B").
+        }
+        IBA: {
+            RESIBO:ilimbag("Iba pang pagpili").
+        }
+    }
+
+    @ Guideline: while, do-while, and range-based for loops
+    bilang = 0.
+
+    HABANG (bilang < 2) {
+        bilang = bilang + 1.
+    }
+
+    ULIT {
+        bilang = bilang + 1.
+    } HABANG (bilang < 4)
+
+    PARA bilang = 1 HANGGANG 3 HAKBANG 1 {
+        RESIBO:ilimbag(bilang).
+    }
+
+    @ Guideline: multiple declarations
+    kabuuan = bilang + kabuuan.
+}
+LUTO { }
+HAIN { }
+BAYAD { }

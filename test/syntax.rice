@@ -1,0 +1,155 @@
+@ JAVArice Comprehensive Syntax & Semantic Test Program
+
+@ =================================================================
+@ 1. DECLARATION STATEMENTS (Single, List, and With Assignment)
+@ =================================================================
+@ Declaration of a variable (one variable at a time)
+BUO bilang_order.
+NUMERO presyo_ulam.
+SALITA pangalan_suki.
+KUNDISYON may_stock.
+
+@ Declaration of a data type list or variable list
+BUO x, y, loop_a, loop_b.
+NUMERO bayad_pera, sukli, diskwento_halaga, total_bill.
+
+@ Declaration with assignment
+SALITA paboritong_ulam = "Adobo".
+BUO dami_sinigang = 2.
+NUMERO presyo_sinigang = 150.00.
+NUMERO discount_rate = 0.20.
+LETRA grado_serbisyo = 'A'.
+KUNDISYON is_vip = TAMA.
+
+@ Upfront built-in ULAM object initialization
+ULAM:ilagay("Adobo", 120.00).
+ULAM:ilagay("Sinigang", 150.00).
+ULAM:ilagay("Kanin", 15.00).
+
+@ =================================================================
+@ PHASE 1: ORDER
+@ =================================================================
+ORDER po {
+    @ -------------------------------------------------------------
+    @ 2. INPUT STATEMENT (BASA)
+    @ -------------------------------------------------------------
+    BASA(pangalan_suki, "Ilagay ang pangalan ng suki: ").
+    BASA(bilang_order).
+
+    @ -------------------------------------------------------------
+    @ 3. ASSIGNMENT STATEMENTS (Variable, Constant, Expression)
+    @ -------------------------------------------------------------
+    @ Requirement 1: Assigning another variable to a variable (e.g., a = b)
+    x = bilang_order.
+
+    @ Requirement 2: Assigning a constant value (e.g., a = 1.5)
+    presyo_ulam = 120.00.
+    bayad_pera = 500.00.
+
+    @ Requirement 3: Assigning an evaluated expression
+    y = (x * 2) + 1.
+    diskwento_halaga = presyo_sinigang * discount_rate.
+    may_stock = ULAM:meron(paboritong_ulam) && (y > 0).
+
+    @ -------------------------------------------------------------
+    @ 4. CONDITION STATEMENTS (KUNG, KUNG..KUNDI, Nested/Chained)
+    @ -------------------------------------------------------------
+    @ Rule 1: if-then (KUNG)
+    KUNG may_stock {
+        RESIBO:dagdag(paboritong_ulam, 1).
+    }
+
+    @ Rule 2: if-else-then (KUNG ... KUNDI)
+    KUNG ULAM:meron("Sinigang") {
+        RESIBO:dagdag("Sinigang", dami_sinigang).
+    } KUNDI {
+        RESIBO:dagdag("Kanin", 1).
+    }
+
+    @ Rule 3: if-else-if-else-if (nested, multiple condition)
+    KUNG is_vip && (y >= 5) {
+        KUNG grado_serbisyo == 'A' {
+            RESIBO:diskwento(discount_rate).
+        } KUNDI {
+            WALA.
+        }
+    } KUNDI KUNG y >= 3 {
+        RESIBO:diskwento(0.10).
+    } KUNDI KUNG y == 2 {
+        RESIBO:dagdag("Kanin", 1).
+    } KUNDI {
+        TAMA.
+    }
+}
+
+@ =================================================================
+@ PHASE 2: LUTO
+@ =================================================================
+LUTO na {
+    @ -------------------------------------------------------------
+    @ 5. ITERATIVE STATEMENTS (PARA, Nested PARA, HABANG, Nested HABANG)
+    @ -------------------------------------------------------------
+    @ Rule 1: for-loop (PARA)
+    PARA i = 1 HANGGANG 3 HAKBANG 1 {
+        RESIBO:dagdag("Kanin", 1).
+    }
+
+    @ Rule 2: nested for-loop
+    PARA j = 1 HANGGANG 2 HAKBANG 1 {
+        PARA k = 1 HANGGANG 2 HAKBANG 1 {
+            x = x + 1.
+        }
+    }
+
+    @ Rule 3: while-loop (HABANG)
+    HABANG (x > 0) {
+        x = x - 1.
+    }
+
+    @ Rule 4: switch-case (PILI / KASO / IBA)
+    PILI (grado_serbisyo) {
+        KASO 'A': {
+            RESIBO:ilimbag("Suki Tier: Gold").
+        }
+        KASO 'B': {
+            RESIBO:ilimbag("Suki Tier: Silver").
+        }
+        IBA: {
+            RESIBO:ilimbag("Suki Tier: Regular").
+        }
+    }
+
+    RESIBO:kalkula().
+}
+
+@ =================================================================
+@ PHASE 3: HAIN
+@ =================================================================
+HAIN po {
+    @ -------------------------------------------------------------
+    @ 6. OUTPUT STATEMENTS (Print String, Variable, String + Variable)
+    @ -------------------------------------------------------------
+    @ Rule 1: Print String
+    RESIBO:ilimbag("Salamat sa pag-order sa JAVArice Karinderya!").
+
+    @ Rule 2: Print Variable
+    RESIBO:ilimbag(pangalan_suki).
+
+    @ Rule 3: Print String + Variable
+    RESIBO:ilimbag("Paboritong ulam ng suki: " + paboritong_ulam).
+}
+
+@ =================================================================
+@ PHASE 4: BAYAD
+@ =================================================================
+BAYAD lang {
+    total_bill = presyo_ulam + presyo_sinigang - diskwento_halaga.
+    KUNG bayad_pera >= total_bill {
+        sukli = RESIBO:bayaran(bayad_pera).
+        RESIBO:ilimbag(sukli).
+        RESIBO:ilimbag().
+    } KUNDI {
+        RESIBO:ilimbag("Kulang ang bayad ng customer.").
+    }
+    RESIBO:linisin().
+}

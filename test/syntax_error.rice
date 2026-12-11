@@ -1,0 +1,85 @@
+@ JAVArice Parser Error Handling & Panic-Mode Recovery Demo
+
+@ =================================================================
+@ 0. DATA SECTION ERRORS (Statement-Level Recovery to '.')
+@ =================================================================
+BUO bilang_order = 1.
+NUMERO presyo_ulam = 120.00.
+SALITA pangalan_suki = "Juan".
+LETRA grado = 'A'.
+KUNDISYON may_stock = TAMA.
+
+@ Error 1: Invalid statement in data section (recovers at '.')
+x = 10.
+
+@ Error 2: Missing initializer expression after '=' (recovers at '.')
+BUO kulang_value = .
+
+@ Error 3: Invalid ULAM method name (recovers at '.')
+ULAM:mali_method("Adobo", 100.00).
+
+@ Valid declaration after recovery to prove parser stayed synchronized
+ULAM:ilagay("Adobo", 120.00).
+
+@ =================================================================
+@ PHASE 1: ORDER (Expression, Delimiter & Method Recovery)
+@ =================================================================
+ORDER po {
+    @ Error 4: Missing terminator '.' on assignment (recovers at next statement)
+    bilang_order = 5
+
+    @ Error 5: Malformed expression / missing operand after '+' (recovers at '.')
+    presyo_ulam = 100.00 + .
+
+    @ Error 6: Unclosed parenthesis in condition (recovers at '{' of block)
+    KUNG (may_stock && (bilang_order > 0) {
+        RESIBO:dagdag("Adobo", 1).
+    }
+
+    @ Error 7: Invalid RESIBO method name (recovers at '.')
+    RESIBO:hindi_valid("Adobo").
+
+    @ Error 8: Missing 'KASO' clause inside PILI (recovers at '}')
+    PILI (grado) {
+        IBA: {
+            RESIBO:ilimbag("Default").
+        }
+    }
+}
+
+@ =================================================================
+@ PHASE 2: LUTO (Loop Header & Block Recovery)
+@ =================================================================
+LUTO na {
+    @ Error 9: Missing 'HANGGANG' keyword in PARA loop (recovers at '{')
+    PARA i = 1 5 HAKBANG 1 {
+        RESIBO:dagdag("Kanin", 1).
+    }
+
+    @ Error 10: Stray invalid token inside loop body (recovers at '.')
+    hindi_statement_ito.
+
+    @ Valid loop after recovery
+    HABANG (bilang_order > 0) {
+        bilang_order = bilang_order - 1.
+    }
+}
+
+@ =================================================================
+@ PHASE 3: HAIN (Missing Phase Header / Phase-Level Recovery)
+@ =================================================================
+@ Error 11: Missing 'HAIN' phase keyword before block (recovers to BAYAD)
+{
+    RESIBO:ilimbag(pangalan_suki).
+}
+
+@ =================================================================
+@ PHASE 4: BAYAD (Final Phase Synchronization)
+@ =================================================================
+BAYAD lang {
+    @ Error 12: Missing ')' in BASA input call (recovers at '.')
+    BASA(pangalan_suki, "Pangalan: " .
+
+    @ Valid final statement proving parser reaches EOF cleanly
+    RESIBO:linisin().
+}

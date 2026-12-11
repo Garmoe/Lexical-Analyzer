@@ -40,7 +40,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-parser.exe ".\Symbol Table" --parse-tree --semantic-tree
+parser.exe ".\Symbol Table" --parse-tree --semantic-tree %2 %3 %4 %5
 set "RESULT=%ERRORLEVEL%"
 popd
 exit /b %RESULT%

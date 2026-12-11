@@ -1,8 +1,0 @@
-@ Guideline: input into a variable with an optional prompt
-SALITA pangalan = "Maya".
-BASA(pangalan, "Ilagay ang pangalan: ").
-
-ORDER { }
-LUTO { }
-HAIN { }
-BAYAD { }
